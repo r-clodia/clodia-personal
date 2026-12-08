@@ -383,6 +383,41 @@ async def list_agents(request: Request) -> dict:
     }
 
 
+# ── The three agents' model mapping (ADR 0002 §3, N1) ─────────────────────
+# Declared before `/{name}`: FastAPI matches in order, and `model-mapping`
+# would otherwise be read as an agent's name.
+
+
+class MappingOverride(BaseModel):
+    provider: str
+    size: str
+    model: Optional[str] = None
+
+
+@router.get("/model-mapping")
+async def get_model_mapping(request: Request) -> dict:
+    """Per provider, the model each of clodia / ophelia / elia uses, and
+    whether it stands in for a size the provider lacks."""
+    from ..agents import sizes
+    return {"agents": sizes.AGENTS, "providers": sizes.table()}
+
+
+@router.put("/model-mapping")
+async def put_model_mapping(body: MappingOverride, request: Request) -> dict:
+    """One override (`model: null` restores the default). Admin only; the
+    registry reloads so the next turn uses it."""
+    if not admin.is_admin(_principal_from_request(request)):
+        raise HTTPException(403, "solo un admin cambia la corrispondenza dei modelli")
+    from ..agents import sizes
+    try:
+        sizes.set_override(body.provider.strip(), body.size.strip(),
+                           (body.model or "").strip() or None)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    registry.load()
+    return {"agents": sizes.AGENTS, "providers": sizes.table()}
+
+
 @router.get("/{name}", response_model=None)
 async def get_agent(name: str, request: Request) -> dict:
     spec = registry.get_by_name(name)

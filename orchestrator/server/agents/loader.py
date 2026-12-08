@@ -201,8 +201,14 @@ class AgentRegistry:
     (utile in dev: edit dell'agent.yaml + POST /api/agents/reload).
     """
 
-    def __init__(self, base_dir: Path = AGENTS_DIR) -> None:
+    def __init__(self, base_dir: Path = AGENTS_DIR, *, builtin: bool = False) -> None:
+        """`builtin`: the room-centric model (ADR 0002, N1). The three agents
+        by size are built in, and a bot `agent.yaml` on disk is ignored (with
+        a warning): only people and proxies still come from `seeds/`. The
+        app's registry is built this way; a registry a test builds on a
+        fixture directory keeps reading its bots."""
         self.base_dir = base_dir
+        self.builtin = builtin
         self._agents: dict[str, AgentSpec] = {}
         self._errors: dict[str, str] = {}
         #: Seed che CARICANO ma si contraddicono: nome → avvisi. Canale distinto
@@ -243,6 +249,12 @@ class AgentRegistry:
             try:
                 testo = spec_file.read_text()
                 raw = yaml.safe_load(testo) or {}
+                if self.builtin and (raw.get("type") or "bot") == "bot":
+                    self._warnings[agent_dir.name] = [
+                        "seed ignorato: gli agenti sono clodia, ophelia ed elia "
+                        "(ADR 0002); le sue regole e skill vanno nei pack delle stanze"]
+                    LOG.info("seed bot '%s' ignorato (ADR 0002)", agent_dir.name)
+                    continue
                 spec = AgentSpec.model_validate(raw)
                 spec.agent_dir = str(agent_dir)
                 if spec.name != agent_dir.name:
@@ -280,6 +292,14 @@ class AgentRegistry:
             except (ValidationError, ValueError, yaml.YAMLError) as e:
                 self._errors[agent_dir.name] = _messaggio_errore(e)
                 LOG.warning("Errore parsing agent '%s': %s", agent_dir.name, e)
+        if self.builtin:
+            from . import sizes
+            try:
+                for spec in sizes.builtin_specs():
+                    self._agents[spec.name] = spec
+            except Exception as e:  # noqa: BLE001 — never an app without agents silently
+                LOG.error("agenti incorporati non caricati: %s", e)
+                self._errors["builtin"] = str(e)[:300]
 
     def get(self, name: str) -> AgentSpec:
         return self._agents[name]
@@ -303,7 +323,7 @@ class AgentRegistry:
 
 
 # Singleton globale; caricata al primo accesso, ricaricabile via API.
-registry = AgentRegistry()
+registry = AgentRegistry(builtin=True)
 
 
 # ── description derivation ─────────────────────────────────────────

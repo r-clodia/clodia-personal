@@ -17,6 +17,7 @@
 	import AgentAvatar from '$lib/components/AgentAvatar.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import NewAgentDialog from '$lib/components/NewAgentDialog.svelte';
+	import ModelMappingPanel from '$lib/components/ModelMappingPanel.svelte';
 	import { toastSuccess, toastError, toastInfo } from '$lib/stores/toasts';
 
 	type ListState =
@@ -214,6 +215,8 @@
 		</button>
 	</div>
 </header>
+
+<ModelMappingPanel canEdit={isAdmin} />
 
 {#if isAdmin && certReqs.length}
 	<section class="reqs">

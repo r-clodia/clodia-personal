@@ -126,25 +126,26 @@ class SessionsOfTests(unittest.TestCase):
 
 
 class AddressingASpawnByNameTests(unittest.TestCase):
+    """A non-built-in seed (ADR 0002: the three agents carry no spawn numbers)."""
     def setUp(self) -> None:
-        self.chats = [_Chat("chan:SEAL-1:ch:clodia#1", spawn="clodia-124"),
-                      _Chat("chan:SEAL-1:ch:clodia#2", spawn="clodia-125")]
+        self.chats = [_Chat("chan:SEAL-1:ch:worker#1", spawn="worker-124"),
+                      _Chat("chan:SEAL-1:ch:worker#2", spawn="worker-125")]
         _fake_lock_state(self.chats)
         p = patch.object(ch, "manager", _Manager(self.chats))
         p.start()
         self.addCleanup(p.stop)
 
     def test_the_name_read_in_chat_is_the_name_you_write(self) -> None:
-        self.assertEqual("chan:SEAL-1:ch:clodia#2",
-                         ch._chat_of_spawn("SEAL-1", "ch", "clodia", "clodia-125"))
+        self.assertEqual("chan:SEAL-1:ch:worker#2",
+                         ch._chat_of_spawn("SEAL-1", "ch", "worker", "worker-125"))
 
     def test_a_dead_spawn_is_not_addressable(self) -> None:
         """Non si materializza niente: l'allocazione normale serve comunque la
         menzione, e il ripiego finisce nel log invece di essere muto."""
-        self.assertIsNone(ch._chat_of_spawn("SEAL-1", "ch", "clodia", "clodia-999"))
+        self.assertIsNone(ch._chat_of_spawn("SEAL-1", "ch", "worker", "worker-999"))
 
     def test_no_name_asked_no_lookup(self) -> None:
-        self.assertIsNone(ch._chat_of_spawn("SEAL-1", "ch", "clodia", None))
+        self.assertIsNone(ch._chat_of_spawn("SEAL-1", "ch", "worker", None))
 
 
 class FirstToFinishTests(unittest.IsolatedAsyncioTestCase):

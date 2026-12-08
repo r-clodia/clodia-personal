@@ -2707,7 +2707,14 @@ def _spawn_label(chat, seed: str) -> str:
     ogni agente su quel runtime ripiegava sul nome del seed, quindi il numero di
     spawn non compariva affatto in chat. Il requisito c'era, il test c'era (su
     una Chat finta che l'attributo lo aveva), e in produzione girava il fallback.
+
+    The three agents of ADR 0002 (N1) speak as themselves — `ophelia`, never
+    `ophelia-1192`: a size is not a person with instances, and spawn numbers
+    were how stale handoffs went to agents that no longer existed.
     """
+    from ..agents import sizes
+    if sizes.is_size_agent(seed):
+        return seed
     try:
         for d in spawn_dirs_of(chat):
             if getattr(d, "name", None):

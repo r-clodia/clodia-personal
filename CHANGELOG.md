@@ -3,6 +3,21 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.24.0 · 2026-12-08
+
+- **Three agents by size: part 1 of N1 (#5, ADR 0002 §3).** This is the first release of clodia-personal.
+  - **The agents.** The app's registry builds three agents in: **clodia** (large), **ophelia** (medium) and **elia** (small).
+    - A bot `agent.yaml` on disk is ignored, with a warning; people and proxies still load.
+    - Registries built by tests on fixture directories keep reading their bots.
+  - **The model mapping** (`agents/sizes.py`):
+    - for each provider, the large, medium and small model;
+    - a missing size uses the nearest one, larger first;
+    - the owner can override any cell (`agents/model-mapping.json`);
+    - `GET/PUT /api/agents/model-mapping`, where PUT is admin only.
+  - **Agent folders and prompts.** Each built-in agent has its `agent_dir` under the data directory, with its prompt copied from the bundle at each load.
+  - **Chat authors.** The three agents speak as `clodia`, `ophelia` and `elia`, with no spawn numbers.
+  - **AGENTS page.** It shows the three agents and the mapping table, and an admin can edit each cell.
+
 ## 0.23.1 · 2026-12-08
 
 - **The channel read around a turn: the fix of 0.8.9, on main.** It was seen on terra on 8 December.
