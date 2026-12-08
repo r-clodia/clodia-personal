@@ -2623,6 +2623,18 @@ _claimed: set[str] = set()
 _FREE_POLL_SEC = 0.25
 
 
+async def _room_capabilities(tier: str, name: str) -> list[str]:
+    """The skills a turn gets in this room: those of its active packs, minus
+    the switched-off ones (ADR 0002 §4.1, N2). Never fails a turn."""
+    from ..agents import room_capabilities as rc
+    try:
+        topic = await topics_client.async_open_topic(tier, name)
+        return await asyncio.to_thread(rc.of_meta, (topic or {}).get("meta") or {})
+    except Exception as e:  # noqa: BLE001
+        LOG.warning("skill della stanza %s/%s non lette: %s", tier, name, e)
+        return []
+
+
 def _chat_of_spawn(tier: str, name: str, seed: str, spawn: str | None) -> str | None:
     """`chat_id` della sessione viva il cui SPAWN si chiama `spawn`, o None.
 
@@ -2835,6 +2847,7 @@ async def _start_turn(tier: str, name: str, tier_real: str, spec, principal: str
     except KeyError:
         try:
             override = topic_runtime_override(spec.name, tier_real)
+            override["capabilities"] = await _room_capabilities(tier, name)
             if inst_ord is not None and inst_ord > 1:
                 # Solo l'ordinale minimo scrive la memory del seed: le altre
                 # istanze la ricevono in sola lettura (issue#94).
@@ -5760,6 +5773,7 @@ async def run_topic_turn(tier: str, name: str, meta: dict,
     except KeyError:
         try:
             override = topic_runtime_override(responder.name, tier_real)
+            override["capabilities"] = await _room_capabilities(tier, name)
             activity_log.append(responder.name, "provider_selected", {
                 "channel": f"{tier}/{name}",
                 "tier": tier_real,

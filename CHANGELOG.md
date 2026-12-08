@@ -3,6 +3,15 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.28.0 · 2026-12-08
+
+- **Room capabilities: part 1 of N2 (#6, ADR 0002 §4.1).** What an agent can do in a room comes from the room.
+  - **Storage.** A room activates **whole packs** and can switch **single skills** off. The choice lives in the room's meta (`packs`, `skills_off`) through the gateway's `GET|POST /internal/topics/{tier}/{name}/packs`, and an imported archive never brings it.
+  - **API.** The orchestrator serves `GET|POST /clodia/channels/{tier}/{name}/packs`. The GET lists the installed packs with their skills; the POST is owner only, refuses a pack that is not installed, and bumps the room's tools epoch so live sessions pick up the change at their next turn.
+  - **What a turn gets.** A turn in a room gets the skills of the plugins of its active packs, minus the switched-off ones (`agents/room_capabilities.py`). This is how the three built-in agents get skills.
+  - **UI.** The room's tools panel has a «Pack e skill della stanza» section.
+  - **Not yet (part 2).** Limiting MCP tools and connectors to the active packs.
+
 ## 0.27.0 · 2026-12-08
 
 - **A self-contained Clodia.app and .dmg for macOS arm64 (N16, #20, ADR 0002 §12).**

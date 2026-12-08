@@ -3607,6 +3607,55 @@ class TopicService:
         self._write_meta(tier, name, meta, base_version=ver)
         return {"goal": g, "previous": precedente}
 
+    #: A pack or plugin name, and `<plugin>/<skill>` for a switched-off skill.
+    _PACK_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+    _SKILL_REF = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+    def room_packs(self, tier: str, name: str) -> dict:
+        """`{packs, skills_off}` of a room (ADR 0002 §4.1, N2)."""
+        meta, _ = self._read_meta(tier, name)
+        return {"packs": list(meta.get("packs") or []),
+                "skills_off": list(meta.get("skills_off") or [])}
+
+    def set_room_packs(self, tier: str, name: str, action: str, *, pack: str | None = None,
+                       skill: str | None = None, by: str = "") -> dict:
+        """Activate or deactivate a whole pack in the room, or switch one of
+        its skills off or back on (ADR 0002 §4.1, N2). An owner's act: the
+        agent-server checks the owner and passes the principal in `by`."""
+        meta, ver = self._read_meta(tier, name)
+        packs = list(meta.get("packs") or [])
+        off = list(meta.get("skills_off") or [])
+        if action in ("activate", "deactivate"):
+            p = str(pack or "").strip()
+            if not self._PACK_NAME.match(p):
+                raise TopicError(f"pack non valido: {pack!r}")
+            if action == "activate" and p not in packs:
+                packs.append(p)
+            elif action == "deactivate" and p in packs:
+                packs.remove(p)
+        elif action in ("skill_off", "skill_on"):
+            sk = str(skill or "").strip()
+            if not self._SKILL_REF.match(sk):
+                raise TopicError(f"skill non valida (atteso <plugin>/<skill>): {skill!r}")
+            if action == "skill_off" and sk not in off:
+                off.append(sk)
+            elif action == "skill_on" and sk in off:
+                off.remove(sk)
+        else:
+            raise TopicError("azione: activate | deactivate | skill_off | skill_on")
+        changed = (packs != list(meta.get("packs") or [])) or (off != list(meta.get("skills_off") or []))
+        if changed:
+            if packs:
+                meta["packs"] = packs
+            else:
+                meta.pop("packs", None)
+            if off:
+                meta["skills_off"] = off
+            else:
+                meta.pop("skills_off", None)
+            self._write_meta(tier, name, meta, ver)
+        return {"packs": packs, "skills_off": off, "changed": changed}
+
     def set_orchestrator(self, tier: str, name: str, who: str | None, by: str = "") -> dict:
         """The room's ORCHESTRATOR (clodia-platform#667): a participant of the
         room — any AI agent since #695, no longer one of three seeds; None =

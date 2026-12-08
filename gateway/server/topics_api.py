@@ -420,6 +420,33 @@ async def set_orchestrator(request: Request):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
+async def room_packs_route(request: Request):
+    """GET  …/packs → {packs, skills_off}
+    POST …/packs {action: activate|deactivate|skill_off|skill_on, pack?, skill?, by}
+    The packs active in a room and its switched-off skills (ADR 0002 §4.1, N2).
+    Internal route like `orchestrator`: the agent-server checks the owner."""
+    _, err = _authorize(request)
+    if err:
+        return err
+    tier, name = request.path_params["tier"], request.path_params["name"]
+    try:
+        if request.method == "GET":
+            return JSONResponse(await asyncio.to_thread(_service().room_packs, tier, name))
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        body = body or {}
+        res = await asyncio.to_thread(
+            lambda: _service().set_room_packs(tier, name, str(body.get("action") or ""),
+                                              pack=body.get("pack"), skill=body.get("skill"),
+                                              by=str(body.get("by") or "").strip()))
+        _invalidate_list_cache()
+        return JSONResponse(res)
+    except TopicError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
 async def todos(request: Request):
     """The topic's to-do list for a person (clodia-platform#658).
 
@@ -1679,6 +1706,10 @@ def _snapshot_meta_bytes(raw: bytes, tier: str) -> bytes:
     # would make it the room's readable tree. The restored room keeps its
     # files in the store until a person attaches a folder.
     meta.pop("folder", None)
+    # Nor the active packs and switched-off skills (ADR 0002 §4.1, N2): they
+    # are the room's tool perimeter, like the toolbox below; reactivated here.
+    meta.pop("packs", None)
+    meta.pop("skills_off", None)
     # Nor the message-box code (#583, review of #416): an archive could carry
     # another topic's code and take its mail. The boot backfill gives the
     # restored topic a fresh one.
@@ -1962,6 +1993,7 @@ routes = [
     Route("/internal/topics/{tier}/{name}/todos/{todo_id}", todos, methods=["POST", "DELETE"]),
     Route("/internal/topics/{tier}/{name}/goal", set_goal, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/orchestrator", set_orchestrator, methods=["POST"]),
+    Route("/internal/topics/{tier}/{name}/packs", room_packs_route, methods=["GET", "POST"]),
     Route("/internal/topics/{tier}/{name}/participants", participants, methods=["POST", "DELETE"]),
     Route("/internal/topics/{tier}/{name}/drive-folder", drive_folder, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/data", topic_data_route, methods=["POST"]),

@@ -253,3 +253,39 @@ async def post_channel_tools(tier: str, name: str, request: Request) -> dict:
         raise _gw(e)
     _tools_changed(f"{tier}/{name}")
     return out
+
+
+# ── Packs active in a room (ADR 0002 §4.1, N2) ──────────────────────────────
+@router.get("/clodia/channels/{tier}/{name}/packs")
+async def get_room_packs(tier: str, name: str, request: Request) -> dict:
+    """`{packs, skills_off, available: [{pack, skills}]}`: what the room has
+    active and every installed pack it could activate, with its skills."""
+    await _room_person(request, tier, name, owner=False)
+    from ..agents import room_capabilities as rc
+    try:
+        cur = await asyncio.to_thread(topics_client.room_packs, tier, name)
+    except topics_client.TopicsClientError as e:
+        raise _gw(e)
+    available = await asyncio.to_thread(
+        lambda: [{"pack": p, "skills": rc.pack_skills(p)} for p in rc.installed_packs()])
+    return {**cur, "available": available}
+
+
+@router.post("/clodia/channels/{tier}/{name}/packs")
+async def post_room_packs(tier: str, name: str, request: Request) -> dict:
+    """`{action: activate|deactivate|skill_off|skill_on, pack?, skill?}`, owner
+    only. The room's live sessions pick the new skills at their next turn."""
+    who = await _room_person(request, tier, name, owner=True)
+    from ..agents import room_capabilities as rc
+    body = (await request.json()) or {}
+    action = str(body.get("action") or "")
+    if action == "activate" and body.get("pack") not in rc.installed_packs():
+        raise HTTPException(400, f"pack non installato: {body.get('pack')!r}")
+    try:
+        out = await asyncio.to_thread(topics_client.room_packs, tier, name,
+                                      {**body, **_actor(who)})
+    except topics_client.TopicsClientError as e:
+        raise _gw(e)
+    if out.get("changed"):
+        _tools_changed(f"{tier}/{name}")
+    return out
