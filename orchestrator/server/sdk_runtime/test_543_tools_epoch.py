@@ -121,10 +121,10 @@ class TheRoutesBumpIt(_Epochs):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(S._TOOLS_EPOCH, {"SEAL-1/blog": 1})
 
-    def test_the_verbs_outside_rooms(self):
+    def test_the_verbs_outside_rooms_route_is_gone(self):
+        """DMs were removed (ADR 0002 R14, N10)."""
         r = self._client().post("/clodia/dm-tools", json={"action": "enable", "verb": "x.y"})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(S._TOOLS_EPOCH, {"*": 1})
+        self.assertIn(r.status_code, (404, 405))
 
     def test_a_removed_rule(self):
         c = self._client()

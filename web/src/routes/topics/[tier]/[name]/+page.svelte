@@ -105,7 +105,6 @@
 	import GateCard from '$lib/components/GateCard.svelte';
 	import { pinnedGates } from '$lib/gatePinned.js';
 	import { PAGE_CONTEXT_RE } from '$lib/pageContext';
-	import { currentRoom } from '$lib/stores/helpdesk';
 	import RetierDialog from '$lib/components/RetierDialog.svelte';
 	import { chipStanza, titoloChip } from '$lib/modelloInStanza';
 	import { puoDiventareObiettivo, eObiettivoFissato, statoObiettivo, attendeOwner } from '$lib/goal';
@@ -140,10 +139,6 @@
 	onDestroy(() => activeTopic.set(null));
 
 	let info: ChannelInfo | null = null;
-	// The helpdesk widget names the page it is opened from (#702): for a room it
-	// says whether it is a DM. Only `meta.kind` leaves this page — never content.
-	$: currentRoom.set(info ? { tier, name, kind: info.meta?.kind } : null);
-	onDestroy(() => currentRoom.set(null));
 
 	// Transient warning when the channel's trifecta reaches 3/3 (untrusted input
 	// in, private data reachable, a way out). Shown once when the page opens on a

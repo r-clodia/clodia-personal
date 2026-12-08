@@ -60,9 +60,6 @@ PUBLIC: dict[tuple[str, str], str] = {
     ("POST", "/clodia/whoami"):
         "login itself: verifies the signed token in its body against every "
         "human certificate",
-    ("POST", "/clodia/cert-request"):
-        "a person without a certificate asks the admin for one; it creates "
-        "nothing, only notifies",
     ("GET", "/gate/{token}"):
         "signed gate link sent by mail: verifies its own token (gate_sign)",
     ("POST", "/gate/{token}/decide"):

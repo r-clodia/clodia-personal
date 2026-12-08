@@ -1,7 +1,6 @@
 <script lang="ts">
 	import DelegationsPanel from '$lib/components/DelegationsPanel.svelte';
 	import EgressWhitelistPanel from '$lib/components/EgressWhitelistPanel.svelte';
-	import DmToolsPanel from '$lib/components/DmToolsPanel.svelte';
 	import AuditTrailPanel from '$lib/components/AuditTrailPanel.svelte';
 	import RagEnginePanel from '$lib/components/RagEnginePanel.svelte';
 	import { isAdmin } from '$lib/stores/capabilities';
@@ -197,9 +196,6 @@
 	<EgressWhitelistPanel />
 </section>
 
-<section class="card">
-	<DmToolsPanel />
-</section>
 
 {#if $isAdmin}
 	<!-- Audit trail (clodia-platform#447): admin only, like the export it offers. -->

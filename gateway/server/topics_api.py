@@ -1968,7 +1968,6 @@ routes = [
     Route("/internal/topics/{tier}/{name}/tools", topic_tools_route, methods=["GET", "POST"]),
     Route("/internal/topics/{tier}/{name}/listen", topic_listen_route, methods=["GET", "POST"]),
     Route("/internal/topics/{tier}/{name}/tools-epoch", topic_tools_epoch_route, methods=["GET"]),
-    Route("/internal/dm-tools", dm_tools_route, methods=["GET", "POST"]),
     Route("/internal/authz/shadow", authz_shadow_route, methods=["GET"]),
     Route("/internal/authz/available", authz_available_route, methods=["GET"]),
     Route("/internal/authz", authz_route, methods=["GET", "POST"]),

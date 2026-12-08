@@ -267,32 +267,10 @@ class RoutesTests(_Base):
                                json={"action": "svuota", "verb": "web.fetch"})
         self.assertEqual(r.status_code, 400)
 
-    def test_the_dm_list_is_read_by_a_person_and_written_by_an_admin(self):
-        with patch.object(whitelist, "CONFIG", {}), \
-                patch.object(whitelist, "save_config", lambda: None), \
-                patch.object(whitelist, "reload_config", lambda: None):
-            c = self._client({"principal": "davide", "on_behalf": True, "human_role": "user"})
-            self.assertEqual(c.get("/internal/dm-tools").status_code, 200)
-            self.assertEqual(c.post("/internal/dm-tools",
-                                    json={"action": "enable", "verb": "web.fetch"}).status_code,
-                             403)
-        with patch.object(whitelist, "CONFIG", {}), \
-                patch.object(whitelist, "save_config", lambda: None), \
-                patch.object(whitelist, "reload_config", lambda: None):
-            a = self._client({"principal": "davide", "on_behalf": True, "human_role": "admin"})
-            r = a.post("/internal/dm-tools", json={"action": "enable", "verb": "web.fetch"})
-            self.assertEqual(r.status_code, 200, r.text)
-            self.assertEqual(r.json()["dm_tools"], ["web.fetch"])
-            self.assertTrue(any(x[:2] == ("dm_tools", "enable") for x, _ in self.events))
-
-    def test_a_superadmin_writes_the_dm_list(self):
-        with patch.object(whitelist, "CONFIG", {}), \
-                patch.object(whitelist, "save_config", lambda: None), \
-                patch.object(whitelist, "reload_config", lambda: None):
-            c = self._client({"principal": "davide", "on_behalf": True,
-                              "human_role": "superadmin"})
-            r = c.post("/internal/dm-tools", json={"action": "enable", "verb": "web.fetch"})
-            self.assertEqual(r.status_code, 200, r.text)
+    def test_the_dm_list_route_is_gone(self):
+        """DMs were removed (ADR 0002 R14, N10): nothing serves their toolbox."""
+        c = self._client({"principal": "davide", "on_behalf": True, "human_role": "admin"})
+        self.assertEqual(c.get("/internal/dm-tools").status_code, 404)
 
     def test_the_panel_knows_which_verbs_still_ask(self):
         """#609: enabling is not ungating (epic decision 3), so the panel marks
@@ -321,7 +299,7 @@ class RoutesTests(_Base):
 
     def test_an_agent_does_not_read_the_dm_list(self):
         c = self._client({"agent": "redattore"})
-        self.assertEqual(c.get("/internal/dm-tools").status_code, 403)
+        self.assertIn(c.get("/internal/dm-tools").status_code, (403, 404))   # gone with the DMs (N10)
 
 
 class ReviewB1Tests(_Base):

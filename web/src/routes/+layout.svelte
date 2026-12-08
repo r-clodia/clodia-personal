@@ -15,8 +15,6 @@
 	 *     EventSource. The lease is only taken once the user is authenticated.
 	 *
 	 * `<Toaster />` is mounted here so toasts can be pushed from anywhere.
-	 * `<ChatWidget />` (helpdesk on the DM with sysadmin, #702) sits beside the
-	 * shell, for admins only.
 	 */
 	import { onDestroy, onMount } from 'svelte';
 	import { sendPresenceBeat } from '$lib/api/client';
@@ -31,7 +29,6 @@
 	import SetupScreen from '$lib/components/SetupScreen.svelte';
 	import GateApprovals from '$lib/components/GateApprovals.svelte';
 	import ObserveFeed from '$lib/components/ObserveFeed.svelte';
-	import ChatWidget from '$lib/components/ChatWidget.svelte';
 	import { isAdmin } from '$lib/stores/capabilities';
 	import {
 		onEventStream,
@@ -164,14 +161,6 @@
 		if (browser) document.removeEventListener('visibilitychange', onVisible);
 	});
 
-	// Where the help tab shows: the app shell and the topic tabs; not the
-	// splash, setup, login, gate or artifact preview pages (#778).
-	$: helpTabShown =
-		bootstrapChecked &&
-		instanceInitialized &&
-		loggedIn &&
-		!$page.url.pathname.startsWith('/gate/') &&
-		!$page.url.pathname.startsWith('/preview/');
 </script>
 
 {#if !bootstrapChecked}
@@ -212,7 +201,6 @@
 <!-- Helpdesk: the person's DM with sysadmin, beside every page of the app
      shell and every topic tab (clodia-platform#702, #778). Admin-only by owner
      decision (19 Nov 2026). Mounted once, outside the branches above. -->
-{#if helpTabShown}{#if $isAdmin}<ChatWidget />{/if}{/if}
 
 <Toaster />
 <ConfirmHost />

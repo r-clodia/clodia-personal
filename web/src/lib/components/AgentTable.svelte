@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import { openTopicTabAfter } from '$lib/topicTab';
 	import { goto } from '$app/navigation';
 	import AgentAvatar from './AgentAvatar.svelte';
 	import AgentName from './AgentName.svelte';
 	import MultiSpawnBadge from './MultiSpawnBadge.svelte';
-	import { pauseAgent, resumeAgent, createOrOpenDm } from '$lib/api/client';
+	import { pauseAgent, resumeAgent } from '$lib/api/client';
 	import { toastSuccess, toastError } from '$lib/stores/toasts';
 	import { riassumiPerTier, vaMostrata } from '$lib/providerPerTier';
 	import type { Agent, AgentRunState } from '$lib/api/types';
@@ -125,20 +124,6 @@
 		void goto(`/agents/${encodeURIComponent(a.name)}`);
 	}
 
-	async function openChat(e: Event, a: Agent) {
-		e.stopPropagation();
-		if (busy) return;
-		busy = a.name;
-		try {
-			// The DM opens in its own tab (#777), opened inside the click.
-			await openTopicTabAfter(() => createOrOpenDm(a.name));
-		} catch (err) {
-			toastError(`Impossibile aprire il DM con ${titleOf(a)}.`, err instanceof Error ? err.message : String(err));
-		} finally {
-			busy = '';
-		}
-	}
-
 	async function togglePause(e: Event, a: Agent) {
 		e.stopPropagation();
 		if (busy) return;
@@ -220,16 +205,6 @@
 					<td class="c-desc"><span class="desc" title={a.description || ''}>{a.description || ''}</span></td>
 					<td class="c-actions">
 						<span class="row-actions">
-							<button
-								type="button"
-								class="icon-btn"
-								disabled={busy === a.name || isDisconnected(a)}
-								on:click={(e) => openChat(e, a)}
-								title={isDisconnected(a)
-									? `Nessun provider compatibile collegato — collegane uno per usare ${titleOf(a)}`
-									: `Apri una chat con ${titleOf(a)}`}
-								aria-label={`Chat con ${titleOf(a)}`}
-							>💬</button>
 							<button
 								type="button"
 								class="icon-btn pause-toggle"

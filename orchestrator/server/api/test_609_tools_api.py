@@ -90,14 +90,10 @@ class RoomToolsTests(_Base):
 
 
 class DmToolsTests(_Base):
-    def test_any_person_reads_an_admin_writes(self):
-        self.assertEqual(self.client("mario").get("/clodia/dm-tools").status_code, 200)
-        self.assertEqual(self.client("mario").post(
-            "/clodia/dm-tools", json={"action": "enable", "verb": "web.fetch"}).status_code, 403)
-        r = self.client("davide", admin_=True).post(
-            "/clodia/dm-tools", json={"action": "enable", "verb": "web.fetch"})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(self.sent[-1]["by"], "davide")
+    def test_the_route_is_gone(self):
+        """DMs were removed (ADR 0002 R14, N10)."""
+        self.assertIn(self.client("davide", admin_=True).get("/clodia/dm-tools").status_code,
+                      (404, 405))
 
 
 if __name__ == "__main__":
