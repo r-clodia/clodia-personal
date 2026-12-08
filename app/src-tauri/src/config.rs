@@ -12,15 +12,15 @@ pub const DEFAULT_TOML: &str = r#"# Clodia desktop app configuration (clodia-pla
 port = 7842                 # bound on 127.0.0.1 only
 
 [backend]
-mode = "containers"         # "containers" (today's stack, here or over ssh) or "native" (#749)
+mode = "native"             # "native": the app runs the backends itself; "containers": an old compose stack
 ssh_host = ""               # "" = containers on this machine; else an ssh destination, e.g. "terra"
 orchestrator_port = 7842    # host port of the ingress on the backend machine
 gateway_port = 7849         # host port of clodia-tools on the backend machine
 tools_ui_token_file = ""    # optional file holding CLODIA_TOOLS_UI_TOKEN; "" = pass the person's bearer
 
 [native]                    # used with mode = "native": the app runs the backends itself
-source_dir = ""             # clodia-app checkout; "" = the one the installer builds from
-python = ""                 # interpreter for both; "" = <source_dir>/<component>/.venv/bin/python
+source_dir = ""             # "" = the backends inside Clodia.app, else the installer's checkout
+python = ""                 # "" = <source_dir>/<component>/runtime/bin/python3, else its .venv
 "#;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -55,6 +55,15 @@ pub struct BackendConfig {
     pub tools_ui_token_file: String,
 }
 
+/// `Clodia.app/Contents/Resources/backend` when this executable runs from a
+/// self-contained bundle (N16), else None.
+pub fn bundled_backend() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let contents = exe.parent()?.parent()?;
+    let backend = contents.join("Resources").join("backend");
+    backend.join("gateway").join("runtime").is_dir().then_some(backend)
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self { frontdoor: FrontdoorConfig::default(), backend: BackendConfig::default(), native: NativeConfig::default() }
@@ -70,7 +79,7 @@ impl Default for FrontdoorConfig {
 impl Default for BackendConfig {
     fn default() -> Self {
         Self {
-            mode: "containers".into(),
+            mode: "native".into(),
             ssh_host: String::new(),
             orchestrator_port: 7842,
             gateway_port: 7849,
@@ -119,6 +128,11 @@ impl AppConfig {
         let s = self.native.source_dir.trim();
         if !s.is_empty() {
             return PathBuf::from(s);
+        }
+        // A self-contained Clodia.app (N16): the backends are in
+        // Contents/Resources/backend, next to the executable's Contents/MacOS.
+        if let Some(bundled) = bundled_backend() {
+            return bundled;
         }
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
         home.join("Library").join("Caches").join("Clodia").join("src")
@@ -195,7 +209,8 @@ mod tests {
 
     #[test]
     fn same_machine_on_the_same_port_is_refused_with_the_fix() {
-        let c = AppConfig::default();
+        let mut c = AppConfig::default();
+        c.backend.mode = "containers".into();
         let msg = c.same_machine_conflict().expect("conflict");
         assert!(msg.contains("AGENT_SERVER_PORT=7852"));
         let mut moved = c.clone();
@@ -219,12 +234,18 @@ mod tests {
     }
 
     #[test]
+    fn native_is_the_default_in_clodia_personal() {
+        assert!(AppConfig::default().is_native());
+        assert!(AppConfig::parse(DEFAULT_TOML).unwrap().is_native());
+    }
+
+    #[test]
     fn load_creates_the_template_once() {
         let dir = std::env::temp_dir().join(format!("clodia-cfg-{}", std::process::id()));
         let path = dir.join("app.toml");
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(AppConfig::load_or_create(&path).unwrap(), AppConfig::default());
-        std::fs::write(&path, "[backend]\nssh_host = \"terra\"\n").unwrap();
+        std::fs::write(&path, "[backend]\nmode = \"containers\"\nssh_host = \"terra\"\n").unwrap();
         assert!(AppConfig::load_or_create(&path).unwrap().is_remote());
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -3,6 +3,19 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.27.0 · 2026-12-08
+
+- **A self-contained Clodia.app and .dmg for macOS arm64 (N16, #20, ADR 0002 §12).**
+  - **`packaging/macos/build-dmg.sh` builds the bundle.**
+    - It builds the web UI and the Tauri shell.
+    - It puts the backends' code (`git archive` of HEAD) into `Clodia.app/Contents/Resources/backend`, with one relocatable python-build-standalone per component holding that component's locked dependencies, plus uv and Node 24 (checksum verified) in `tools/bin`.
+    - It signs with a local certificate (`CLODIA_SIGN_IDENTITY`), or ad hoc.
+    - With `--smoke`, it starts the bundled gateway and orchestrator and checks `/health`.
+    - It makes `Clodia-<version>-arm64.dmg` and its sha256.
+  - **How the app finds the backends.** `native` is the default mode. Without a configured source, the app runs the backends inside its bundle with their `runtime/` Python; uv and Node come first on the children's PATH, and `CLODIA_UV` is set.
+  - **Release.** The release workflow builds the .dmg on macOS and attaches it to each new release. It can also be run by hand for an existing tag.
+  - **Install.** `docs/install-macos.md` describes installing from the .dmg.
+
 ## 0.26.0 · 2026-12-08
 
 - **No DMs and no access requests (N10, #14, ADR 0002 R14–R15).** Everything happens in a room, and the app is for one person.

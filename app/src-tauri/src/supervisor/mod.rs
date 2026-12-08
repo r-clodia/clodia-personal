@@ -139,6 +139,13 @@ pub fn python_for(source: &Path, component: &str, configured: Option<&Path>) -> 
             return PathBuf::from(p);
         }
     }
+    // The bundled interpreter of a self-contained Clodia.app (N16): a
+    // relocatable python-build-standalone with the component's locked
+    // dependencies installed in it.
+    let runtime = source.join(component).join("runtime").join("bin").join("python3");
+    if runtime.is_file() {
+        return runtime;
+    }
     let venv = source.join(component).join(".venv");
     if cfg!(windows) {
         venv.join("Scripts").join("python.exe")
@@ -181,7 +188,16 @@ pub fn internal_socket(data_dir: &Path) -> PathBuf {
 
 /// The environment of a child (ADR 0001 §3, issue #749 "Env passed to children").
 pub fn child_env(launch: &Launch, data_dir: &Path, bundle: &Path) -> Vec<(String, String)> {
-    vec![
+    // A self-contained bundle carries node, npm and uv in `tools/bin` (N16):
+    // first on PATH, and uv named for the per-pack environments (#753).
+    let tools = bundle.join("tools").join("bin");
+    let inherited = std::env::var("PATH").ok();
+    let path = if tools.is_dir() {
+        format!("{}:{}", tools.to_string_lossy(), child_path(inherited.as_deref()))
+    } else {
+        child_path(inherited.as_deref())
+    };
+    let mut env = vec![
         ("CLODIA_GATEWAY_PORT".into(), launch.gateway_port.to_string()),
         ("CLODIA_ORCH_PORT".into(), launch.orchestrator_port.to_string()),
         ("SERVER_HOST".into(), "127.0.0.1".into()),
@@ -190,13 +206,18 @@ pub fn child_env(launch: &Launch, data_dir: &Path, bundle: &Path) -> Vec<(String
         ("CLODIA_ORCHESTRATOR_SECRET".into(), launch.orchestrator_secret.clone()),
         ("CLODIA_ISOLATION_SELFCHECK".into(), "native".into()),
         ("CLODIA_MCP_SANDBOX".into(), "off".into()),
-        ("PATH".into(), child_path(std::env::var("PATH").ok().as_deref())),
+        ("PATH".into(), path),
         // The one data root and the read-only code (#750).
         ("CLODIA_HOME".into(), data_dir.to_string_lossy().into_owned()),
         ("CLODIA_BUNDLE_ROOT".into(), bundle.to_string_lossy().into_owned()),
         // The gateway's /internal routes, on a unix socket only (#751).
         ("CLODIA_GATEWAY_INTERNAL_SOCKET".into(), internal_socket(data_dir).to_string_lossy().into_owned()),
-    ]
+    ];
+    let uv = tools.join("uv");
+    if uv.is_file() {
+        env.push(("CLODIA_UV".into(), uv.to_string_lossy().into_owned()));
+    }
+    env
 }
 
 /// The real children: the backends of the source checkout.
