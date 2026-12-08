@@ -2,6 +2,12 @@ name: release
 on:
   push:
     branches: [main]
+  # Rebuild the .dmg of an existing tag by hand (N16).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "existing tag, e.g. v0.26.0"
+        required: true
 permissions:
   contents: write
 concurrency:
@@ -9,8 +15,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tag:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      created: ${{ steps.release.outputs.created }}
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,14 +29,16 @@ jobs:
       # the tag and a GitHub Release whose body is the matching CHANGELOG.md
       # section. A push that does not bump VERSION creates nothing.
       - name: tag and release v<VERSION> if missing
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           v="$(tr -d '[:space:]' < VERSION)"
           tag="v$v"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "$tag already exists: nothing to release"; exit 0
+            echo "$tag already exists: nothing to release"; echo "created=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           awk -v ver="$v" '
             $0 ~ "^## "ver"([^0-9.]|$)" {on=1; next}
@@ -37,3 +49,42 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $v"; exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  # The self-contained Clodia.app and .dmg for macOS arm64 (ADR 0002 §12, N16),
+  # attached to the release. Here and not in a workflow on `release`: a release
+  # created with GITHUB_TOKEN triggers no other workflow.
+  dmg:
+    needs: tag
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.tag.outputs.created == 'true')
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.sha }}
+          fetch-depth: 0
+      - id: v
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import tomllib
+          v = tomllib.load(open("versions.toml", "rb"))
+          print("node=" + v["node"]["version"])
+          print("uv=" + v["uv"]["version"])
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.v.outputs.node }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ steps.v.outputs.uv }}
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: build Clodia.app and the .dmg, with the smoke test
+        run: bash packaging/macos/build-dmg.sh --out dist --smoke
+      - name: attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.dmg dist/*.dmg.sha256 --clobber

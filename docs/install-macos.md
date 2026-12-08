@@ -5,6 +5,31 @@ involved: a locally built app carries no quarantine attribute, so Gatekeeper
 opens it without warnings (clodia-platform#756, ADR 0001 §13). A turnkey
 install is available as a professional service.
 
+## From the .dmg (recommended)
+
+Each release of clodia-personal carries `Clodia-<version>-arm64.dmg`, for Apple
+silicon (ADR 0002 §12). It is self-contained: the backends, their Python, uv and
+Node are inside the app, and nothing else needs to be installed.
+
+1. Open the .dmg and drag **Clodia** to **Applications**.
+2. The first time, right-click Clodia.app → **Open**. The app is signed ad hoc,
+   or with your local certificate when built by you, not by Apple.
+3. Clodia starts empty, with no rooms and no packs. It keeps its data in
+   `~/Library/Application Support/Clodia` and each room's files in
+   `~/Clodia/<room>`.
+
+To build the .dmg yourself:
+
+```sh
+bash packaging/macos/build-dmg.sh --smoke     # → dist/Clodia-<version>-arm64.dmg
+```
+
+It needs the tools below plus `uv`. `CLODIA_SIGN_IDENTITY` selects a local
+signing certificate; without it the app is signed ad hoc. `--smoke` starts the
+bundled gateway and orchestrator and checks their `/health`.
+
+The source install below is for development.
+
 ## Requirements
 
 | Tool | Check | Install |
