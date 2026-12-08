@@ -3273,6 +3273,22 @@ export async function restoreTest(opts: RequestOptions = {}): Promise<{ ok: bool
 	return apiPost('/tools/backup/restore-test', {}, opts);
 }
 
+// ── Packs active in a room (ADR 0002 §4.1, N2) ─────────────────────────────
+export interface RoomPacks {
+	packs: string[];
+	skills_off: string[];
+	available?: Array<{ pack: string; skills: string[] }>;
+	changed?: boolean;
+}
+export async function getRoomPacks(tier: string, name: string, opts: RequestOptions = {}): Promise<RoomPacks> {
+	return apiGet<RoomPacks>(`/clodia/channels/${encodeURIComponent(tier)}/${encodeURIComponent(name)}/packs`, opts);
+}
+export async function setRoomPacks(tier: string, name: string,
+	body: { action: 'activate' | 'deactivate' | 'skill_off' | 'skill_on'; pack?: string; skill?: string },
+	opts: RequestOptions = {}): Promise<RoomPacks> {
+	return apiPost<RoomPacks>(`/clodia/channels/${encodeURIComponent(tier)}/${encodeURIComponent(name)}/packs`, body, opts);
+}
+
 // ── The three agents' model mapping (ADR 0002 §3, N1) ──────────────────────
 export interface ModelMappingCell { model: string | null; size: string; stand_in: boolean }
 export interface ModelMappingRow { provider: string; agents: Record<string, ModelMappingCell> }

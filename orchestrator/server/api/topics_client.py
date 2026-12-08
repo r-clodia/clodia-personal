@@ -424,6 +424,22 @@ def tools_epoch(tier: str, name: str, agent: str) -> str:
     return str(r.json().get("epoch") or "")
 
 
+def room_packs(tier: str, name: str, body: dict | None = None) -> dict:
+    """The packs active in a room and its switched-off skills (ADR 0002 §4.1,
+    N2): GET without `body`, POST with it."""
+    url = f"{_base()}/{tier}/{name}/packs"
+    try:
+        if body is None:
+            r = _gw_http.get(url, headers=_headers(), timeout=30)
+        else:
+            r = _gw_http.post(url, headers=_headers(), json=body, timeout=30)
+    except requests.RequestException as e:
+        raise TopicsClientError(f"gateway packs irraggiungibile: {e}") from e
+    if r.status_code != 200:
+        raise _http_error("packs", r)
+    return r.json()
+
+
 def topic_tools(tier: str, name: str, body: dict | None = None) -> dict:
     """The room's toolbox (#605/#609): GET without `body`, POST with it."""
     url = f"{_base()}/{tier}/{name}/tools"
