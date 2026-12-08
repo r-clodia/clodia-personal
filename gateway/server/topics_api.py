@@ -40,7 +40,9 @@ _svc: TopicService | None = None
 def _service() -> TopicService:
     global _svc
     if _svc is None:
-        _svc = TopicService(LocalFsStorage(_ROOT, shared_root=_paths.local_shared()))   # #750
+        from .topics.room_folder import default_parent
+        _svc = TopicService(LocalFsStorage(_ROOT, shared_root=_paths.local_shared()),   # #750
+                            rooms_parent=str(default_parent()))                        # N6
     return _svc
 
 
@@ -488,8 +490,18 @@ async def create_topic(request: Request):
         # un campo del body che nessuno legge è indistinguibile da uno letto,
         # per chi chiama. Se arrivano da un client vecchio vengono ignorati
         # come qualsiasi altra chiave sconosciuta del body.
-        meta = await asyncio.to_thread(_service().new, tier, name,
-                                       dict(body.get("meta") or {}))
+        meta_in = dict(body.get("meta") or {})
+        # The room's folder (ADR 0002 §6, N6) is chosen by a PERSON only: an
+        # agent creating a room never names a folder — `~/.ssh` would become
+        # its readable tree. Anything else gets the default `~/Clodia/<name>`.
+        meta_in.pop("folder", None)
+        folder = (body.get("folder") or "").strip()
+        if folder:
+            if not _reader(request):
+                return JSONResponse({"error": "solo una persona sceglie la cartella della stanza"},
+                                    status_code=403)
+            meta_in["folder"] = folder
+        meta = await asyncio.to_thread(_service().new, tier, name, meta_in)
         _invalidate_list_cache()
         return JSONResponse({"created": True, "meta": meta})
     except TopicError as e:
@@ -1663,6 +1675,10 @@ def _snapshot_meta_bytes(raw: bytes, tier: str) -> bytes:
     # folder of THIS instance's shared root, maybe another topic's. It is
     # attached again, through the gated `topic.local_folder_add`.
     meta.pop("local_folders", None)
+    # Nor the room's folder (ADR 0002 §6, N6): an archive naming `~/.ssh`
+    # would make it the room's readable tree. The restored room keeps its
+    # files in the store until a person attaches a folder.
+    meta.pop("folder", None)
     # Nor the message-box code (#583, review of #416): an archive could carry
     # another topic's code and take its mail. The boot backfill gives the
     # restored topic a fresh one.
