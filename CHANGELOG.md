@@ -3,6 +3,17 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.25.0 · 2026-12-08
+
+- **Room folders: part 1 of N6 (#10, ADR 0002 §6).** A room's files live in a real folder on the computer.
+  - **Choosing the folder.** The folder is chosen when the room is created, and an existing folder is allowed. The default is `~/Clodia/<code name>`.
+  - **Storage.** The room's `local/` mount is a `RoomFolderStorage` on that folder:
+    - the same confinement as the topics store: a path resolved through symlinks must stay inside the folder;
+    - the person's own file modes;
+    - hidden entries are not listed.
+  - **Who chooses.** Only a person names a room's folder. An agent's `meta.folder` is dropped, and naming `folder` without a person behind the call is a 403. An imported archive never brings a folder.
+  - **Older topics.** Topics created before this version keep their files in the store; the terra import (N15) gives them folders.
+
 ## 0.24.0 · 2026-12-08
 
 - **Three agents by size: part 1 of N1 (#5, ADR 0002 §3).** This is the first release of clodia-personal.

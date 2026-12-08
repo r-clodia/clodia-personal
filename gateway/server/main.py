@@ -63,7 +63,9 @@ _topic_svc: TopicService | None = None
 def _topics() -> TopicService:
     global _topic_svc
     if _topic_svc is None:
-        _topic_svc = TopicService(LocalFsStorage(_TOPICS_ROOT, shared_root=_paths.local_shared()))  # #750
+        from .topics.room_folder import default_parent
+        _topic_svc = TopicService(LocalFsStorage(_TOPICS_ROOT, shared_root=_paths.local_shared()),  # #750
+                                  rooms_parent=str(default_parent()))                              # N6
     return _topic_svc
 
 

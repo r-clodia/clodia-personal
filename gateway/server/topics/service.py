@@ -21,6 +21,7 @@ import json
 import threading
 import logging
 import os
+from pathlib import Path
 import re
 from datetime import datetime, timezone
 from typing import Optional
@@ -716,11 +717,37 @@ def normalize_meta_v2(meta: dict, tier: str) -> dict:
 
 
 class TopicService:
-    def __init__(self, storage: Storage):
+    def __init__(self, storage: Storage, rooms_parent: str | None = None):
+        """`rooms_parent` (ADR 0002 §6, N6): where a NEW room's folder goes by
+        default (`~/Clodia` in the app). None keeps the topics store's own
+        `files/` for new topics, as a service built on a fixture does."""
         self.s = storage          # control-plane e file: tutto locale (decision-record #40)
+        self.rooms_parent = rooms_parent
+        self._folders: dict[str, Storage] = {}
+
+    def _room_folder_store(self, tier: str, name: str, meta: dict | None = None):
+        """`RoomFolderStorage` of the room's folder, or None for a topic that
+        still keeps its files in the store (created before N6)."""
+        if meta is None:
+            try:
+                meta, _ = self._read_meta(tier, name)
+            except Exception:  # noqa: BLE001 — no meta yet: the store's own tree
+                return None
+        folder = (meta or {}).get("folder")
+        if not folder:
+            return None
+        store = self._folders.get(folder)
+        if store is None:
+            from .room_folder import RoomFolderStorage
+            store = self._folders[folder] = RoomFolderStorage(folder)
+        return store
 
     def _files_backend(self, tier: str, name: str):
-        """Storage dei file: sempre locale (decision-record #40)."""
+        """Storage dei file: la cartella della stanza (N6), altrimenti l'albero
+        locale del topic (decision-record #40)."""
+        room = self._room_folder_store(tier, name)
+        if room is not None:
+            return room, ""
         return self.s, f"{self._dir(tier, name)}/files"
 
     # ── L'albero dei dati: solo locale ───────────────────────────────────────
@@ -764,9 +791,13 @@ class TopicService:
         return any(l.get("name") == first for l in topic_links(meta))
 
     def _local_mount(self, tier: str, name: str):
-        """Il mount locale È la cartella `files/` di oggi. Nessun file spostato:
-        `local/` è una vista su ciò che c'è già, quindi la migrazione non esiste e
-        le chiavi di provenienza già memorizzate continuano a valere."""
+        """Il mount locale È la cartella della stanza (N6) o, per un topic di
+        prima, la cartella `files/` di oggi. Nessun file spostato: `local/` è
+        una vista su ciò che c'è già, e le chiavi di provenienza già
+        memorizzate continuano a valere."""
+        room = self._room_folder_store(tier, name)
+        if room is not None:
+            return room, ""
         return self.s, f"{self._dir(tier, name)}/files"
 
     def _shared_alias(self, tier: str, name: str, sub: str,
@@ -1365,6 +1396,7 @@ class TopicService:
         meta["participants"] = list(dict.fromkeys(
             [x for x in [meta["owner"], *explicit, *_defaults] if x]))
         meta = normalize_meta_v2(meta, tier)
+        self._assign_folder(meta, name, is_dm or is_config)
         meta["created_at"] = _now().isoformat(timespec="seconds")
         self.s.write(mp, json.dumps(meta, ensure_ascii=False, indent=2).encode())
         if not self.s.exists(self._summary_p(tier, name)):
@@ -1385,6 +1417,23 @@ class TopicService:
                     "cartella Drive alla creazione di %s/%s fallita (topic resta "
                     "local): %s", tier, name, e)
         return meta
+
+    def _assign_folder(self, meta: dict, name: str, skip: bool) -> None:
+        """A new room's folder (ADR 0002 R8): the one the person chose — an
+        existing folder is fine — or `<rooms_parent>/<code name>`. Created if
+        missing; never emptied or moved."""
+        from .room_folder import code_name, resolve_folder
+        chosen = meta.get("folder")
+        if skip or (not chosen and not self.rooms_parent):
+            meta.pop("folder", None)
+            return
+        try:
+            folder = (resolve_folder(chosen) if chosen
+                      else Path(self.rooms_parent) / code_name(name))
+            folder.mkdir(parents=True, exist_ok=True)
+        except (OSError, ValueError) as e:
+            raise TopicError(f"cartella della stanza non utilizzabile: {e}") from e
+        meta["folder"] = str(folder)
 
     def accept_channel_cap(self, tier: str, name: str, ctype: str,
                            by: str = "", cap: int | None = None) -> dict:
