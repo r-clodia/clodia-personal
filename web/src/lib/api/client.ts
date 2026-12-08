@@ -3305,6 +3305,18 @@ export async function restoreTest(opts: RequestOptions = {}): Promise<{ ok: bool
 	return apiPost('/tools/backup/restore-test', {}, opts);
 }
 
+// ── The three agents' model mapping (ADR 0002 §3, N1) ──────────────────────
+export interface ModelMappingCell { model: string | null; size: string; stand_in: boolean }
+export interface ModelMappingRow { provider: string; agents: Record<string, ModelMappingCell> }
+export interface ModelMapping { agents: Record<string, string>; providers: ModelMappingRow[] }
+export async function getModelMapping(opts: RequestOptions = {}): Promise<ModelMapping> {
+	return apiGet<ModelMapping>('/api/agents/model-mapping', opts);
+}
+export async function setModelMapping(body: { provider: string; size: string; model: string | null },
+	opts: RequestOptions = {}): Promise<ModelMapping> {
+	return apiPut<ModelMapping>('/api/agents/model-mapping', body, opts);
+}
+
 // ── Built-in RAG (clodia-platform#769) ─────────────────────────────────────
 export interface RagRemote {
 	id: string;

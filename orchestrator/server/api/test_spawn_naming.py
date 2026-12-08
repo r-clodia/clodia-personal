@@ -81,8 +81,8 @@ class LabelTests(unittest.TestCase):
         import pathlib
 
         class Chat:
-            _spawn_dir = pathlib.Path("/datadir/spawns/clodia-4")
-        self.assertEqual(C._spawn_label(Chat(), "clodia"), "clodia-4")
+            _spawn_dir = pathlib.Path("/datadir/spawns/worker-4")
+        self.assertEqual(C._spawn_label(Chat(), "worker"), "worker-4")
 
     def test_without_a_materialised_spawn_it_falls_back_to_the_seed(self):
         """Meglio un nome meno preciso che nessun autore: un'etichetta non deve

@@ -64,9 +64,9 @@ class TheRealSessionsExposeTheirSpawnTests(unittest.TestCase):
         `_spawn` (com'è `ChatSession`) deve dare il nome dello spawn."""
         class SoloSpawn:
             class _S:
-                dir = pathlib.Path("/datadir/spawns/clodia-124")
+                dir = pathlib.Path("/datadir/spawns/worker-124")
             _spawn = _S()
-        self.assertEqual("clodia-124", C._spawn_label(SoloSpawn(), "clodia"))
+        self.assertEqual("worker-124", C._spawn_label(SoloSpawn(), "worker"))
 
     def test_the_other_runtimes_shape_still_works(self) -> None:
         class SoloSpawnDir:
