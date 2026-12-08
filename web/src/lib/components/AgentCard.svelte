@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import { openTopicTabAfter } from '$lib/topicTab';
 	import { goto } from '$app/navigation';
 	import AgentAvatar from './AgentAvatar.svelte';
 	import AgentName from './AgentName.svelte';
 	import MultiSpawnBadge from './MultiSpawnBadge.svelte';
 	import StatusDot from './StatusDot.svelte';
-	import { pauseAgent, resumeAgent, createOrOpenDm } from '$lib/api/client';
+	import { pauseAgent, resumeAgent } from '$lib/api/client';
 	import { toastSuccess, toastError } from '$lib/stores/toasts';
 	import { riassumiPerTier, vaMostrata } from '$lib/providerPerTier';
 	import type { Agent, AgentRunState } from '$lib/api/types';
@@ -16,25 +15,6 @@
 
 	const dispatch = createEventDispatcher<{ changed: void }>();
 	let toggling = false;
-	let opening = false;
-
-	// Apre un DM (canale a 2) con questo agent e naviga al canale. Le vecchie
-	// chat libere sono state rimosse: la conversazione 1-1 è un canale DM.
-	// preventDefault: il bottone è dentro il link della card.
-	async function openChat(e: Event) {
-		e.preventDefault();
-		e.stopPropagation();
-		if (opening) return;
-		opening = true;
-		try {
-			// The DM opens in its own tab (#777), opened inside the click.
-			await openTopicTabAfter(() => createOrOpenDm(agent.name));
-			opening = false;
-		} catch (err) {
-			toastError(`Impossibile aprire il DM con ${title}.`, err instanceof Error ? err.message : String(err));
-			opening = false;
-		}
-	}
 
 	$: title = agent.display_name?.trim() || agent.name;
 	$: href = `/agents/${encodeURIComponent(agent.name)}`;
@@ -129,18 +109,6 @@
 			{/if}
 		</div>
 		<div class="actions">
-			<button
-				type="button"
-				class="icon-btn"
-				disabled={opening || disconnected}
-				on:click={openChat}
-				title={disconnected
-					? `Nessun provider compatibile collegato (${agent.providers?.join(', ') || providerLabel}) — collegane uno per usare ${title}`
-					: `Apri una chat con ${title}`}
-				aria-label={`Chat con ${title}`}
-			>
-				💬
-			</button>
 			<button
 				type="button"
 				class="icon-btn pause-toggle"

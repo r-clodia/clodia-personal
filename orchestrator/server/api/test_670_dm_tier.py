@@ -31,29 +31,6 @@ class _Req:
         return self._b
 
 
-class DmCreateTests(unittest.TestCase):
-    def _create(self, existing: dict[str, dict]):
-        async def open_topic(t, n):
-            return existing.get(t)
-        create = AsyncMock(return_value={"title": "x"})
-        with patch.object(C, "_principal_from_request", lambda r: "davide"), \
-                patch.object(C.topics_client, "async_open_topic", open_topic), \
-                patch.object(C.topics_client, "async_create_topic", create):
-            req = types.SimpleNamespace(json=AsyncMock(return_value={"with": "clodia"}))
-            return asyncio.run(C.dm_create(req)), create
-
-    def test_a_new_dm_is_seal0(self):
-        out, create = self._create({})
-        self.assertEqual(out["tier"], "SEAL-0")
-        create.assert_awaited_once()
-        self.assertEqual(create.await_args.args[:2], ("SEAL-0", "dm-clodia--davide"))
-
-    def test_reopening_keeps_the_tier_the_owner_set(self):
-        out, create = self._create({"SEAL-2": {"meta": dict(DM, tier="SEAL-2")}})
-        self.assertEqual((out["tier"], out["name"]), ("SEAL-2", "dm-clodia--davide"))
-        create.assert_not_awaited()
-
-
 class DmRetierTests(unittest.TestCase):
     def _run(self, coro_fn, owner_clearance="SEAL-2", who="davide", meta=None):
         from . import channels

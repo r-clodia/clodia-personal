@@ -1377,17 +1377,6 @@ export async function getTopicFile(
 // partecipanti: riusa la pagina /topics/[tier]/[name] e i suoi endpoint.
 // ---------------------------------------------------------------------------
 
-/**
- * POST `/clodia/dms` — crea (o riapre, idempotente) un DM con `other`.
- * Ritorna `{ tier, name }` del canale, su cui navigare con /topics/{tier}/{name}.
- */
-export async function createOrOpenDm(
-	other: string,
-	opts: RequestOptions = {}
-): Promise<{ tier: string; name: string }> {
-	return apiPost('/clodia/dms', { with: other }, opts);
-}
-
 /** SSE event surfaced to the consumer. */
 export interface SSEEvent {
 	/** Event name (defaults to `'message'` when the stream omits `event:`). */
@@ -1648,25 +1637,6 @@ export async function createHumanAgent(
 	opts: RequestOptions = {}
 ): Promise<unknown> {
 	return apiPost('/api/agents', { type: 'human', ...input }, opts);
-}
-
-/** Richiesta di accesso pendente (cert-request) — nome e pubkey già presenti. */
-export interface CertRequest {
-	id: string;
-	name: string;
-	contact?: string;
-	pubkey: string;
-	ts?: string;
-}
-
-/** GET `/api/cert-requests` — richieste pendenti (admin). */
-export async function getCertRequests(opts: RequestOptions = {}): Promise<CertRequest[]> {
-	return apiGet<CertRequest[]>('/api/cert-requests', opts);
-}
-
-/** DELETE `/api/cert-requests/{id}` — rimuove una richiesta (admin). */
-export async function deleteCertRequest(id: string, opts: RequestOptions = {}): Promise<void> {
-	await apiDelete(`/api/cert-requests/${encodeURIComponent(id)}`, opts);
 }
 
 // ─── Bootstrap & Admin Auth (F1) ─────────────────────────────────────────────
@@ -2869,14 +2839,12 @@ export async function editDriveFolder(
 	return apiPost(`/clodia/channels/${encodeURIComponent(tier)}/${encodeURIComponent(name)}/drive-folder`, body, opts);
 }
 
-/** The verbs enabled outside a room (DMs, jobs not bound to a topic). */
-export async function getDmTools(opts: RequestOptions = {}): Promise<Toolbox> {
-	return apiGet<Toolbox>('/clodia/dm-tools', opts);
-}
-
-/** Admin: enable or disable a verb outside rooms. */
-export async function setDmTool(action: 'enable' | 'disable', verb: string, opts: RequestOptions = {}): Promise<unknown> {
-	return apiPost('/clodia/dm-tools', { action, verb }, opts);
+/** POST `/clodia/packs/{name}/setup` — run a pack's setup now (N10: it
+ *  replaces asking the helpdesk DM). */
+export async function runPackSetup(name: string, opts: RequestOptions = {}): Promise<{
+	name: string; setup_done: boolean; setup_actions: string[]; setup_gaps: Array<Record<string, unknown>>;
+}> {
+	return apiPost(`/clodia/packs/${encodeURIComponent(name)}/setup`, {}, opts);
 }
 
 /** GET `/clodia/packs` — pack (aggregati di agent seeds + plugins). */
@@ -3382,15 +3350,6 @@ export async function googleConnect(
 	opts: RequestOptions = {}
 ): Promise<{ connected: boolean; account: string; email: string }> {
 	return apiPost(`${GOOGLE_PACK}/connect`, body, opts);
-}
-
-/** POST `/clodia/cert-request` — un nuovo utente chiede all'admin di emettere il
- *  certificato per la propria pubkey (notifica all'admin; non crea nulla). */
-export async function requestCert(
-	body: { pubkey: string; name?: string; contact?: string },
-	opts: RequestOptions = {}
-): Promise<{ submitted: boolean; notified: string[] }> {
-	return apiPost('/clodia/cert-request', body, opts);
 }
 
 /** Caselle email generiche (IMAP/SMTP) — connettore multi-mailbox. */

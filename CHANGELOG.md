@@ -3,6 +3,15 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.26.0 · 2026-12-08
+
+- **No DMs and no access requests (N10, #14, ADR 0002 R14–R15).** Everything happens in a room, and the app is for one person.
+  - **DMs removed.** `POST /clodia/dms`, the DM toolbox (`/clodia/dm-tools`, `/internal/dm-tools`, the «Strumenti fuori dai canali» panel) and the chat buttons on agent cards and the agent table are gone.
+  - **Help widget removed.** The «Aiuto» widget was the helpdesk DM with `sysadmin`, so it is gone, with its store and checks.
+    - The «💬 Aiuto» buttons on INTEGRATIONS are removed.
+    - «Finish setup» on PACKS now runs the pack's setup directly, through the new `POST /clodia/packs/{name}/setup`: the same deterministic setup as «Aggiorna tutto».
+  - **Access requests removed.** `/clodia/cert-request` and `/api/cert-requests*` are gone, along with the requests section on AGENTS and «richiedi l'accesso» on the login screen.
+
 ## 0.25.0 · 2026-12-08
 
 - **Room folders: part 1 of N6 (#10, ADR 0002 §6).** A room's files live in a real folder on the computer.

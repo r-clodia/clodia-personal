@@ -1539,6 +1539,48 @@ async def check_pack_drift(name: str, request: Request):
     return res
 
 
+def _merged_declarations(plugins: list[str]) -> dict:
+    """The `requires`/`datastores`/`rag_collections`/`mcp_servers` of `plugins`,
+    merged as `update_all` merges them."""
+    from . import pack_ops
+    decls = pack_ops.declarations()
+    out: dict = {}
+    for plugin in plugins:
+        for key in ("requires", "datastores", "rag_collections", "mcp_servers"):
+            merged = out.setdefault(key, [] if key != "requires" else {})
+            src = (decls.get(plugin) or {}).get(key)
+            if not src:
+                continue
+            if key == "requires":
+                for k, v in (src or {}).items():
+                    merged.setdefault(k, [])
+                    merged[k] = list(merged[k]) + [x for x in v if x not in merged[k]]
+            else:
+                merged.extend(x for x in src if x not in merged)
+    return out
+
+
+@router.post("/clodia/packs/{name}/setup")
+async def run_pack_setup(name: str, request: Request):
+    """Run a pack's setup now: the same deterministic setup as «Aggiorna tutto»
+    (`pack_ops_logical`), for one pack. It replaces asking the helpdesk DM,
+    which went with the DMs (ADR 0002 R14, N10). No gaps → setup done."""
+    principal = await gateway_pdp.require_authz_async(request, "packs.setup_done")
+    if not catalog._NAME_RE.fullmatch(name):
+        return JSONResponse(status_code=400, content={"error": "nome non valido"})
+    meta = _pack_meta(name)
+    if not meta:
+        return JSONResponse(status_code=404, content={"error": f"pack '{name}' non installato"})
+    from . import pack_ops_logical
+    plugins = [str(p) for p in meta.get("plugins") or []]
+    setup = await pack_ops_logical.run_logical_setup_async(
+        name, _merged_declarations(plugins), principal)
+    if not setup["gaps"]:
+        record_setup_done(name, by=str(principal or ""))
+    return {"name": name, "setup_done": not setup["gaps"],
+            "setup_actions": setup["done"], "setup_gaps": setup["gaps"]}
+
+
 @router.post("/clodia/packs/{name}/setup-done")
 async def mark_pack_setup_done(name: str, request: Request):
     """Marca il setup del pack come COMPLETATO (smarca il marker `setup_pending`).

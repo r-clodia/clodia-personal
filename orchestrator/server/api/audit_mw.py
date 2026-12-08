@@ -33,8 +33,6 @@ CONTROL_SURFACES = (
     ("/api/agents", "agent"),
     ("/clodia/runtime/restart-agent", "runtime"),
     ("/api/observe/whitelist", "observe_whitelist"),
-    ("/clodia/cert-request", "pki"),
-    ("/api/cert-requests", "pki"),
     ("/clodia/datastores", "datastore"),
     ("/clodia/databases", "database"),
     ("/clodia/data-catalog", "data_catalog"),

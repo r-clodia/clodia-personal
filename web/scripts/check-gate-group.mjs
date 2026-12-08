@@ -94,7 +94,6 @@ for (const f of walk('src')) {
 }
 const HOSTS = {
 	'src/routes/topics/[tier]/[name]/+page.svelte': true,
-	'src/lib/components/ChatWidget.svelte': true,
 	'src/lib/components/GateApprovals.svelte': false
 };
 for (const [f, stream] of Object.entries(HOSTS)) {

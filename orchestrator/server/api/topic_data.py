@@ -12,7 +12,7 @@ The gateway holds the catalog, the imports and the decision (clodia-tools
   (import, remove, grant). The gateway re-checks importer, clearance, tier.
 - `GET|POST /clodia/channels/{tier}/{name}/tools` (#609): the room's toolbox —
   read by its participants, changed by its owner (or an admin), a person.
-- `GET|POST /clodia/dm-tools` (#609): the verbs enabled outside a room — read
+- (`/clodia/dm-tools` was removed with the DMs, ADR 0002 R14, N10) — read
   by any person, changed by an admin.
 
 The person is forwarded as `by` with role and clearance: the gateway trusts
@@ -252,29 +252,4 @@ async def post_channel_tools(tier: str, name: str, request: Request) -> dict:
     except topics_client.TopicsClientError as e:
         raise _gw(e)
     _tools_changed(f"{tier}/{name}")
-    return out
-
-
-@router.get("/clodia/dm-tools")
-async def get_dm_tools(request: Request) -> dict:
-    _person(request)
-    try:
-        return await asyncio.to_thread(topics_client.dm_tools)
-    except topics_client.TopicsClientError as e:
-        raise _gw(e)
-
-
-@router.post("/clodia/dm-tools")
-async def post_dm_tools(request: Request) -> dict:
-    who = _person(request)
-    if not admin.is_admin(who):
-        raise HTTPException(403, "i verbi fuori dai canali li decide un admin")
-    body = await request.json()
-    if (body or {}).get("action") not in ("enable", "disable"):
-        raise HTTPException(400, "azione: enable | disable")
-    try:
-        out = await asyncio.to_thread(topics_client.dm_tools, {**body, **_actor(who)})
-    except topics_client.TopicsClientError as e:
-        raise _gw(e)
-    _tools_changed(None)
     return out

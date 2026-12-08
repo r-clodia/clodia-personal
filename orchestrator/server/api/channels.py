@@ -5855,46 +5855,6 @@ async def channel_suggest_team(request: Request) -> dict:
     return suggest_team(tier, description)
 
 
-@router.post("/clodia/dms")
-async def dm_create(request: Request) -> dict:
-    """Crea (o riapre) un DM = canale a 2 con l'utente/agent indicato in `with`.
-    Idempotente: il nome è deterministico, quindi riaprire ritorna lo stesso DM."""
-    principal = _principal_from_request(request)
-    if not principal:
-        raise HTTPException(401, "login richiesto")
-    body = await request.json()
-    other = (body.get("with") or "").strip().lower()
-    if not other:
-        raise HTTPException(400, "campo 'with' richiesto")
-    if other == principal:
-        raise HTTPException(400, "non puoi aprire un DM con te stesso")
-    name = _dm_name(principal, other)
-    # Reopening returns the DM where it is: its owner may have moved it to
-    # another tier, and creating it at the default would collide with the
-    # platform-unique name.
-    for t in _DM_TIERS:
-        try:
-            found = await topics_client.async_open_topic(t, name)
-        except topics_client.TopicsClientError as e:
-            raise HTTPException(502, f"apertura DM fallita: {str(e)[:160]}")
-        if found:
-            return {"tier": found.get("tier") or t, "name": name,
-                    "meta": found.get("meta") or {}}
-    meta = {
-        "title": f"{principal} ↔ {other}",
-        "type": "dm",
-        "kind": "dm",
-        "owner": principal,
-        "participants": list(dict.fromkeys([principal, other])),
-        "contact_agent": other,
-    }
-    try:
-        created = await topics_client.async_create_topic(_DM_DEFAULT_TIER, name, meta)
-    except topics_client.TopicsClientError as e:
-        raise HTTPException(502, f"creazione DM fallita: {str(e)[:160]}")
-    return {"tier": _DM_DEFAULT_TIER, "name": name, "meta": created}
-
-
 def _scope_role(meta: dict, chi: str | None) -> str | None:
     """Ruolo di `chi` in questo scope: `owner` | `contributor`.
 

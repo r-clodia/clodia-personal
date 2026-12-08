@@ -89,10 +89,6 @@ if (page) {
 	if (!/<AliasPills target=\{expandedComposer\}[^>]*onSend=\{\(\) => submitFromExpanded\(\)\}/.test(code)) guasti.push(`${PAGE}: the expanded editor's pills must send from it`);
 	if (!/expandChannelAliases\(draft, \$channelAliases\)/.test(code)) guasti.push(`${PAGE}: \`$name\` expansion must read the shared store`);
 }
-const WIDGET = 'src/lib/components/ChatWidget.svelte';
-const widget = leggiSorgente(WIDGET, guasti, 'helpdesk widget');
-if (widget && !/<AliasPills target=\{input\}/.test(senzaCommenti(widget))) guasti.push(`${WIDGET}: the helpdesk composer must show the pills`);
-if (widget && !/<AliasPills target=\{input\}[^>]*onSend=\{\(\) => send\(\)\}/.test(senzaCommenti(widget))) guasti.push(`${WIDGET}: the helpdesk pills must start the turn too`);
 const SETTINGS = 'src/routes/settings/+page.svelte';
 const settings = leggiSorgente(SETTINGS, guasti, 'alias settings');
 if (settings && !/putChannelAliases\([\s\S]{0,200}?setChannelAliases\(aliases\)/.test(senzaCommenti(settings))) {

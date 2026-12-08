@@ -6,10 +6,6 @@
 		ApiError,
 		reloadAgents,
 		getAdminState,
-		getCertRequests,
-		deleteCertRequest,
-		createHumanAgent,
-		type CertRequest
 	} from '$lib/api/client';
 	import type { Agent, AgentsListResponse } from '$lib/api/types';
 	import { session } from '$lib/auth/session';
@@ -79,11 +75,9 @@
 		void load();
 	}
 
-	// --- Richieste di accesso (cert-request) — solo admin ---
+	// Access requests from other people are gone (ADR 0002 R15, N10): the
+	// app is for one person. `isAdmin` still gates the admin actions.
 	let isAdmin = false;
-	let certReqs: CertRequest[] = [];
-	let reqClearance: Record<string, string> = {};
-	let busyReq = '';
 
 	async function refreshRequests() {
 		try {
@@ -91,70 +85,6 @@
 			isAdmin = !!$session && st.admins.includes($session.principal);
 		} catch {
 			isAdmin = false;
-		}
-		if (!isAdmin) {
-			certReqs = [];
-			return;
-		}
-		try {
-			certReqs = await getCertRequests();
-			for (const r of certReqs) if (!reqClearance[r.id]) reqClearance[r.id] = 'SEAL-0';
-		} catch {
-			certReqs = [];
-		}
-	}
-
-	/** The `contact` of a cert-request, when it is an email address: the
-	 *  only contact field a person has. Anything else is not guessed into a
-	 *  field: the approver is told (clodia-platform#200). */
-	function smistaContatto(c: string): { email?: string; kind: 'vuoto' | 'email' | 'ignoto' } {
-		if (!c) return { kind: 'vuoto' };
-		if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return { email: c, kind: 'email' };
-		return { kind: 'ignoto' };
-	}
-
-	async function approveRequest(r: CertRequest) {
-		if (busyReq) return;
-		busyReq = r.id;
-		try {
-			const c = (r.contact || '').trim();
-			const { email, kind } = smistaContatto(c);
-			await createHumanAgent({
-				name: r.name,
-				pubkey: r.pubkey,
-				clearance: reqClearance[r.id] || 'SEAL-0',
-				email
-			});
-			await deleteCertRequest(r.id);
-			toastSuccess(`Approvato: ${r.name}`, `clearance ${reqClearance[r.id] || 'SEAL-0'}`);
-			if (kind === 'ignoto') {
-				// L'approvazione non si blocca per un contatto scritto male — ma
-				// nemmeno lo si infila in un campo a caso: la persona esiste, e chi
-				// ha approvato sa che le manca un recapito.
-				toastError(
-					`Contatto non riconosciuto: «${c}»`,
-					`Non è un indirizzo email. ${r.name} è stato creato senza recapito: aggiungilo dalla sua scheda.`
-				);
-			}
-			await Promise.all([load(), refreshRequests()]);
-		} catch (e) {
-			toastError('Approvazione fallita', e instanceof ApiError || e instanceof Error ? e.message : String(e));
-		} finally {
-			busyReq = '';
-		}
-	}
-
-	async function rejectRequest(r: CertRequest) {
-		if (busyReq) return;
-		busyReq = r.id;
-		try {
-			await deleteCertRequest(r.id);
-			toastInfo(`Richiesta di ${r.name} rifiutata`);
-			await refreshRequests();
-		} catch (e) {
-			toastError('Rifiuto fallito', e instanceof ApiError || e instanceof Error ? e.message : String(e));
-		} finally {
-			busyReq = '';
 		}
 	}
 
@@ -218,36 +148,6 @@
 
 <ModelMappingPanel canEdit={isAdmin} />
 
-{#if isAdmin && certReqs.length}
-	<section class="reqs">
-		<h2 class="reqs-h">Richieste di accesso <span class="reqs-n">{certReqs.length}</span></h2>
-		<ul class="reqs-list">
-			{#each certReqs as r (r.id)}
-				<li class="req">
-					<AgentAvatar name={r.name} size={28} />
-					<span class="req-id">
-						<span class="req-name">{r.name}</span>
-						{#if r.contact}<span class="req-contact">{r.contact}</span>{/if}
-					</span>
-					<label class="req-clear">clearance
-						<select bind:value={reqClearance[r.id]}>
-							<option value="SEAL-0">SEAL-0 · Public</option>
-							<option value="SEAL-1">SEAL-1 · Internal</option>
-							<option value="SEAL-2">SEAL-2 · Confidential</option>
-							<option value="SEAL-3">SEAL-3 · Restricted</option>
-							<option value="SEAL-4">SEAL-4 · Sovereign</option>
-						</select>
-					</label>
-					<button type="button" class="req-ok" on:click={() => approveRequest(r)} disabled={busyReq === r.id}>
-						{busyReq === r.id ? '…' : 'Approva'}
-					</button>
-					<button type="button" class="req-no" on:click={() => rejectRequest(r)} disabled={busyReq === r.id}>Rifiuta</button>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/if}
-
 {#if state.kind === 'loading' || state.kind === 'idle'}
 	<div class="rows-skel" aria-busy="true">
 		{#each Array(8) as _}
@@ -298,10 +198,6 @@
 />
 
 <style>
-	.reqs { margin: 0 0 20px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); background: rgba(255,107,61,0.04); border-radius: 10px; padding: 12px 14px; }
-	.reqs-h { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg); display: flex; align-items: center; gap: 8px; }
-	.reqs-n { background: var(--accent); color: var(--accent-fg); font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
-	.reqs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 	.req { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; }
 	.req-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 	.req-name { font-weight: 600; font-size: 13px; }

@@ -21,6 +21,7 @@
 		checkPackDrift as apiCheckPackDrift,
 		getDatastoreStructures,
 		migrateDatastoreInstance,
+		runPackSetup,
 		type DatastoreStructure
 	} from '$lib/api/client';
 	import type {
@@ -42,19 +43,18 @@
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { toastSuccess, toastError } from '$lib/stores/toasts';
 	import { isAdmin } from '$lib/stores/capabilities';
-	import { askHelpdesk } from '$lib/stores/helpdesk';
 
-	// Apre il widget di assistenza (DM con sysadmin, #702) chiedendo il setup del pack:
-	// deps + MCP + provisioning RAG (rag_collections) seguendo il SETUP.md. Le
-	// mutazioni sono gated → l'owner conferma in contesto.
-	function setupPack(name: string): void {
-		askHelpdesk(
-			`Esegui il setup del pack \`${name}\` sul server MCP seguendo il suo SETUP.md: ` +
-			`installa le dipendenze dichiarate, monta i server MCP e fai il provisioning ` +
-			`delle collection RAG (rag_collections). Chiedimi conferma prima di ogni mutazione gated.`,
-			// The page reference names the pack (identifier only, #702).
-			{ kind: 'pack', pack: name }
-		);
+	// Runs the pack's setup now (N10: the helpdesk DM it asked is gone). Gaps
+	// stay pending and are shown.
+	async function setupPack(name: string): Promise<void> {
+		try {
+			const r = await runPackSetup(name);
+			if (r.setup_done) toastSuccess(`Setup di ${name}`, `${r.setup_actions.length} azioni, nessun gap`);
+			else toastError(`Setup di ${name} incompleto`, `${r.setup_gaps.length} gap da risolvere`);
+			await load();
+		} catch (e) {
+			toastError(`Setup di ${name}`, e instanceof Error ? e.message : String(e));
+		}
 	}
 
 	type State =
@@ -750,7 +750,7 @@
 							{#if p.has_upstream && checkResults[p.name]?.update_available}
 								<button type="button" class="update-btn" disabled={updating === p.name} on:click={() => updatePack(p)}>{updating === p.name ? 'Aggiorno…' : `Update v${checkResults[p.name].remote}`}</button>
 							{:else if p.setup_pending}
-								<button type="button" class="setup-btn" title="Apri l'assistenza (sysadmin) ed esegui il setup del pack sul server MCP" on:click={() => setupPack(p.name)}>Finish setup</button>
+								<button type="button" class="setup-btn" title="Esegui ora il setup del pack: dipendenze, server MCP, collection RAG" on:click={() => setupPack(p.name)}>Finish setup</button>
 							{:else if p.has_upstream && checkResults[p.name]}
 								<span class="update-badge" title="Sei alla versione più recente">✓ aggiornato</span>
 							{:else if p.has_upstream}
