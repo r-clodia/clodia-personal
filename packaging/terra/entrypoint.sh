@@ -72,7 +72,7 @@ if [ "$CLONE_DIR" != "/clodia" ]; then
     # oggi — una risposta sbagliata che sembra autorevole, che è esattamente il
     # modo in cui una diagnosi parte dal piede sbagliato.
     rm -rf /clodia/.git
-    cp -r "$CLONE_DIR/.git" /clodia/.git
+    cp -R "$CLONE_DIR/.git" /clodia/.git
     # #788: with a subdirectory /clodia is not the work tree root, but
     # `git rev-parse HEAD` (the commit in /health) still answers from .git.
     git -C /clodia remote set-url origin "https://github.com/${GIT_REPO_SLUG}.git"
