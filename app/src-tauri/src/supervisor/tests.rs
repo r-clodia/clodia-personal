@@ -86,6 +86,8 @@ fn env_inflight_and_python() {
     assert!(internal_socket(&long).as_os_str().len() < internal_socket(&long.join("run")).as_os_str().len() + 200);
     assert!(!internal_socket(&long).starts_with(&long));
     assert_eq!(env["CLODIA_BUNDLE_ROOT"], "/src");
+    // Bytecode never lands in the (signed) bundle.
+    assert_eq!(env["PYTHONPYCACHEPREFIX"], Path::new("/d").join("cache").join("pycache").to_string_lossy());
     assert_eq!(env["CLODIA_TOOLS_MCP_URL"], "http://127.0.0.1:5001/mcp/");
     assert_eq!(env["SERVER_HOST"], "127.0.0.1");
     assert_eq!(env["CLODIA_ISOLATION_SELFCHECK"], "native");
