@@ -3,6 +3,14 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.30.0 · 2026-12-09
+
+- **Clodia Personal is a separate app from the old Clodia.app.** The two run side by side, so the old app does not need to be closed.
+  - **Identity.** The app is `Clodia Personal.app` with bundle id `io.github.r-clodia.clodia-personal`, so it has its own single-instance lock and WebKit storage.
+  - **Folders.** Data is in `~/Library/Application Support/Clodia Personal`, logs in `~/Library/Logs/Clodia Personal`, caches in `~/Library/Caches/Clodia Personal`. The restore marker and the internal-socket fallback (`clodia-personal-<uid>`) are separate too.
+  - **Port.** The front door listens on `127.0.0.1:7952` by default; 7842 (terra) and 7942 (the old app) stay free.
+  - **Release files.** The release carries `ClodiaPersonal-<version>-arm64.dmg`, and the shim is `clodia-personal`.
+
 ## 0.29.0 · 2026-12-09
 
 - **One provider per room, chosen by its SEAL (N4, #8, ADR 0002 §5).**

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Clodia",
-  "version": "0.29.0",
-  "identifier": "io.github.r-clodia.clodia",
+  "productName": "Clodia Personal",
+  "version": "0.30.0",
+  "identifier": "io.github.r-clodia.clodia-personal",
   "build": {
     "frontendDist": "../ui"
   },

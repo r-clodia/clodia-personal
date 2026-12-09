@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build a self-contained Clodia.app and a .dmg for macOS arm64 (ADR 0002 §12, issue N16).
+# Build a self-contained Clodia Personal.app and a .dmg for macOS arm64 (ADR 0002 §12, issue N16).
 #
 #   build-dmg.sh [--out <dir>] [--skip-web] [--skip-app] [--smoke]
 #
 # Needs: git, uv, node/npm (to build the web UI and the Tauri shell), cargo,
 # hdiutil, codesign, curl. The result runs with nothing else installed:
-#   Clodia.app/Contents/Resources/backend/
+#   Clodia Personal.app/Contents/Resources/backend/
 #     gateway/  orchestrator/  common/   the backends' code (git archive of HEAD)
 #     gateway/runtime/  orchestrator/runtime/
 #                       python-build-standalone (versions.toml) with each
@@ -40,7 +40,7 @@ toml() { python3 -c "import tomllib,sys;print(tomllib.load(open('$ROOT/versions.
 PY_VER="$(toml python version)"
 NODE_VER="$(toml node version)"
 TARGET="${CARGO_TARGET_DIR:-$ROOT/app/src-tauri/target}"
-APP="$TARGET/release/bundle/macos/Clodia.app"
+APP="$TARGET/release/bundle/macos/Clodia Personal.app"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/clodia-dmg.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"
@@ -51,7 +51,7 @@ if [ "$SKIP_WEB" = 0 ]; then
   (cd "$ROOT/web" && npm ci --no-audit --no-fund --silent && PUBLIC_API_BASE_URL='' npm run build >/dev/null)
 fi
 if [ "$SKIP_APP" = 0 ]; then
-  step "Clodia.app shell $VERSION"
+  step "Clodia Personal.app shell $VERSION"
   (cd "$ROOT/app" && npm ci --no-audit --no-fund --silent \
     && npx tauri build --bundles app --config "{\"version\":\"$VERSION\"}" >/dev/null)
 fi
@@ -132,12 +132,12 @@ if [ "$SMOKE" = 1 ]; then
 fi
 
 # 7. The .dmg: the app and a link to /Applications.
-DMG="$OUT/Clodia-$VERSION-arm64.dmg"
+DMG="$OUT/ClodiaPersonal-$VERSION-arm64.dmg"
 step "dmg → $DMG"
 mkdir -p "$WORK/dmg"
 cp -R "$APP" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
 rm -f "$DMG"
-hdiutil create -quiet -volname "Clodia $VERSION" -srcfolder "$WORK/dmg" -ov -format UDZO "$DMG"
+hdiutil create -quiet -volname "Clodia Personal $VERSION" -srcfolder "$WORK/dmg" -ov -format UDZO "$DMG"
 shasum -a 256 "$DMG" | tee "$DMG.sha256"
 echo "built $DMG ($(du -h "$DMG" | cut -f1))"

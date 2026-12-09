@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 
 /// The template written on first launch. Same keys and defaults as the
 /// structs below; the comments are the documentation a person reads.
-pub const DEFAULT_TOML: &str = r#"# Clodia desktop app configuration (clodia-platform#755).
+pub const DEFAULT_TOML: &str = r#"# Clodia Personal desktop app configuration (clodia-platform#755).
 
 [frontdoor]
-port = 7842                 # bound on 127.0.0.1 only
+port = 7952                 # bound on 127.0.0.1 only; 7842/7942 stay free for the old Clodia
 
 [backend]
 mode = "native"             # "native": the app runs the backends itself; "containers": an old compose stack
@@ -19,7 +19,7 @@ gateway_port = 7849         # host port of clodia-tools on the backend machine
 tools_ui_token_file = ""    # optional file holding CLODIA_TOOLS_UI_TOKEN; "" = pass the person's bearer
 
 [native]                    # used with mode = "native": the app runs the backends itself
-source_dir = ""             # "" = the backends inside Clodia.app, else the installer's checkout
+source_dir = ""             # "" = the backends inside Clodia Personal.app, else the installer's checkout
 python = ""                 # "" = <source_dir>/<component>/runtime/bin/python3, else its .venv
 "#;
 
@@ -55,7 +55,7 @@ pub struct BackendConfig {
     pub tools_ui_token_file: String,
 }
 
-/// `Clodia.app/Contents/Resources/backend` when this executable runs from a
+/// `Clodia Personal.app/Contents/Resources/backend` when this executable runs from a
 /// self-contained bundle (N16), else None.
 pub fn bundled_backend() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -72,7 +72,7 @@ impl Default for AppConfig {
 
 impl Default for FrontdoorConfig {
     fn default() -> Self {
-        Self { port: 7842 }
+        Self { port: 7952 }
     }
 }
 
@@ -123,19 +123,19 @@ impl AppConfig {
     }
 
     /// The source checkout of the native backends: `[native] source_dir`, or
-    /// the installer's (`~/Library/Caches/Clodia/src` on macOS).
+    /// the installer's (`~/Library/Caches/Clodia Personal/src` on macOS).
     pub fn native_source(&self) -> PathBuf {
         let s = self.native.source_dir.trim();
         if !s.is_empty() {
             return PathBuf::from(s);
         }
-        // A self-contained Clodia.app (N16): the backends are in
+        // A self-contained Clodia Personal.app (N16): the backends are in
         // Contents/Resources/backend, next to the executable's Contents/MacOS.
         if let Some(bundled) = bundled_backend() {
             return bundled;
         }
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-        home.join("Library").join("Caches").join("Clodia").join("src")
+        home.join("Library").join("Caches").join(APP_DIR).join("src")
     }
 
     pub fn native_python(&self) -> Option<PathBuf> {
@@ -174,22 +174,26 @@ impl AppConfig {
     }
 }
 
-/// `~/Library/Application Support/Clodia`, `%LOCALAPPDATA%\Clodia`, or
-/// `$XDG_DATA_HOME/Clodia` (ADR 0001 §8).
+/// The directory name of this app's data, caches and logs. Distinct from the
+/// old Clodia.app's "Clodia", so the two run side by side.
+pub const APP_DIR: &str = "Clodia Personal";
+
+/// `~/Library/Application Support/Clodia Personal`, `%LOCALAPPDATA%\Clodia Personal`,
+/// or `$XDG_DATA_HOME/Clodia Personal` (ADR 0001 §8).
 pub fn data_dir() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     if cfg!(target_os = "macos") {
-        home.join("Library").join("Application Support").join("Clodia")
+        home.join("Library").join("Application Support").join(APP_DIR)
     } else if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join("AppData").join("Local"))
-            .join("Clodia")
+            .join(APP_DIR)
     } else {
         std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join(".local").join("share"))
-            .join("Clodia")
+            .join(APP_DIR)
     }
 }
 
@@ -211,6 +215,7 @@ mod tests {
     fn same_machine_on_the_same_port_is_refused_with_the_fix() {
         let mut c = AppConfig::default();
         c.backend.mode = "containers".into();
+        c.backend.orchestrator_port = c.frontdoor.port;
         let msg = c.same_machine_conflict().expect("conflict");
         assert!(msg.contains("AGENT_SERVER_PORT=7852"));
         let mut moved = c.clone();

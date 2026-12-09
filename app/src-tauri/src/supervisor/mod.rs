@@ -139,7 +139,7 @@ pub fn python_for(source: &Path, component: &str, configured: Option<&Path>) -> 
             return PathBuf::from(p);
         }
     }
-    // The bundled interpreter of a self-contained Clodia.app (N16): a
+    // The bundled interpreter of a self-contained Clodia Personal.app (N16): a
     // relocatable python-build-standalone with the component's locked
     // dependencies installed in it.
     let runtime = source.join(component).join("runtime").join("bin").join("python3");
@@ -183,7 +183,7 @@ pub fn internal_socket(data_dir: &Path) -> PathBuf {
     let uid = unsafe { libc::getuid() };
     #[cfg(not(unix))]
     let uid = 0;
-    std::env::temp_dir().join(format!("clodia-{uid}")).join("gw.sock")
+    std::env::temp_dir().join(format!("clodia-personal-{uid}")).join("gw.sock")
 }
 
 /// The environment of a child (ADR 0001 §3, issue #749 "Env passed to children").
@@ -672,7 +672,7 @@ pub async fn watch_wake(handle: Handle, tick: Duration) {
 
 /// The swap file of #761, next to the data directory.
 pub fn restore_pending(data_dir: &Path) -> PathBuf {
-    data_dir.parent().unwrap_or(data_dir).join("Clodia.restore-pending.json")
+    data_dir.parent().unwrap_or(data_dir).join(format!("{}.restore-pending.json", crate::config::APP_DIR))
 }
 
 fn unix_now() -> u64 {

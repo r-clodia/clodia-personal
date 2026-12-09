@@ -31,8 +31,8 @@ class HarnessIsolationTests(unittest.TestCase):
             import run_suite  # noqa: PLC0415
         finally:
             sys.path.pop(0)
-        live = str(Path.home() / "Library" / "Application Support" / "Clodia")
-        cls.inherited = {"CLODIA_HOME": live, "CLODIA_BUNDLE_ROOT": "/Applications/Clodia.app"}
+        live = str(Path.home() / "Library" / "Application Support" / "Clodia Personal")
+        cls.inherited = {"CLODIA_HOME": live, "CLODIA_BUNDLE_ROOT": "/Applications/Clodia Personal.app"}
         cls.env = run_suite.test_env(cls.inherited)
         cls.live = live
 

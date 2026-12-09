@@ -20,5 +20,5 @@ def run(a: str, b: str) -> dict:
             "secondary": {"bundle": s, "host": sh, "last_chat_activity": ss.get("last_chat_activity")},
             "common_topics": common,
             "secondary_action": "archive" if common else "import-topics-only",
-            "commands": ([f"clodia-app migrate import {p}"]
-                         + ([f"clodia-app migrate import {s} --topics-only"] if not common else []))}
+            "commands": ([f"clodia-personal migrate import {p}"]
+                         + ([f"clodia-personal migrate import {s} --topics-only"] if not common else []))}

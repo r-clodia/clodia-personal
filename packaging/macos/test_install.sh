@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # `ok` never fails, so `test && ok || ko` is a safe if/else here.
 # shellcheck disable=SC2015
-# Tests for install.sh and the clodia-app shim (clodia-platform#756).
+# Tests for install.sh and the clodia-personal shim (clodia-platform#756).
 # Run: bash packaging/macos/test_install.sh
 set -uo pipefail
 
@@ -45,17 +45,17 @@ mkapp() { mkdir -p "$1/Contents"; echo "$2" > "$1/Contents/marker"; }
 mkapp "$TMP/built-v1.app" v1
 mkapp "$TMP/built-v2.app" v2
 mkdir -p "$TMP/apps"
-( install_bundle "$TMP/built-v1.app" "$TMP/apps/Clodia.app" )
-[ "$(cat "$TMP/apps/Clodia.app/Contents/marker")" = v1 ] && ok "fresh install" || ko "fresh install"
-( install_bundle "$TMP/built-v2.app" "$TMP/apps/Clodia.app" )
-[ "$(cat "$TMP/apps/Clodia.app/Contents/marker")" = v2 ] && [ ! -e "$TMP/apps/Clodia.app.old" ] \
+( install_bundle "$TMP/built-v1.app" "$TMP/apps/Clodia Personal.app" )
+[ "$(cat "$TMP/apps/Clodia Personal.app/Contents/marker")" = v1 ] && ok "fresh install" || ko "fresh install"
+( install_bundle "$TMP/built-v2.app" "$TMP/apps/Clodia Personal.app" )
+[ "$(cat "$TMP/apps/Clodia Personal.app/Contents/marker")" = v2 ] && [ ! -e "$TMP/apps/Clodia Personal.app.old" ] \
   && ok "upgrade replaces and cleans up" || ko "upgrade"
 
 # The move of the new bundle fails: simulate it with a `mv` that refuses the
 # final step, then check the old app is back.
-out="$( mv() { if [ "${2:-}" = "$TMP/apps/Clodia.app" ] && [ "${1:-}" = "$TMP/apps/Clodia.app.new" ]; then return 1; fi; command mv "$@"; }
-        install_bundle "$TMP/built-v1.app" "$TMP/apps/Clodia.app" 2>&1 )"
-if [ "$(cat "$TMP/apps/Clodia.app/Contents/marker" 2>/dev/null)" = v2 ] && [ ! -e "$TMP/apps/Clodia.app.new" ]; then
+out="$( mv() { if [ "${2:-}" = "$TMP/apps/Clodia Personal.app" ] && [ "${1:-}" = "$TMP/apps/Clodia Personal.app.new" ]; then return 1; fi; command mv "$@"; }
+        install_bundle "$TMP/built-v1.app" "$TMP/apps/Clodia Personal.app" 2>&1 )"
+if [ "$(cat "$TMP/apps/Clodia Personal.app/Contents/marker" 2>/dev/null)" = v2 ] && [ ! -e "$TMP/apps/Clodia Personal.app.new" ]; then
   ok "failed move: the previous app is restored"
 else
   ko "failed move: $out"
@@ -63,12 +63,12 @@ fi
 
 # A read-only destination: the install fails and nothing is lost.
 mkdir -p "$TMP/ro"
-( install_bundle "$TMP/built-v1.app" "$TMP/ro/Clodia.app" ) >/dev/null 2>&1
+( install_bundle "$TMP/built-v1.app" "$TMP/ro/Clodia Personal.app" ) >/dev/null 2>&1
 chmod a-w "$TMP/ro"
-( install_bundle "$TMP/built-v2.app" "$TMP/ro/Clodia.app" ) >/dev/null 2>&1
+( install_bundle "$TMP/built-v2.app" "$TMP/ro/Clodia Personal.app" ) >/dev/null 2>&1
 code=$?
 chmod u+w "$TMP/ro"
-if [ "$code" != 0 ] && [ "$(cat "$TMP/ro/Clodia.app/Contents/marker")" = v1 ]; then
+if [ "$code" != 0 ] && [ "$(cat "$TMP/ro/Clodia Personal.app/Contents/marker")" = v1 ]; then
   ok "read-only destination: refused, old app intact"
 else
   ko "read-only destination (exit $code)"
@@ -90,15 +90,15 @@ grep -q 'mode = "native"' "$DATA/app.toml" && grep -q "source_dir = \"$TMP/src3\
 ! native_config "$TMP/data2/app.toml" && ok "a containers config is not native" || ko "containers config read as native"
 
 # 5. The shim: version comparison and the help text.
-shim="$TMP/clodia-app"
-sed -e "s#@CLODIA_SRC@#$repo#g" -e "s#@CLODIA_REPO@#$repo#g" "$HERE/clodia-app" > "$shim"
+shim="$TMP/clodia-personal"
+sed -e "s#@CLODIA_SRC@#$repo#g" -e "s#@CLODIA_REPO@#$repo#g" "$HERE/clodia-personal" > "$shim"
 out="$(bash "$shim" 2>&1)"; code=$?
-[ "$code" = 2 ] && grep -q "clodia-app update" <<<"$out" && ok "shim usage" || ko "shim usage ($code)"
+[ "$code" = 2 ] && grep -q "clodia-personal update" <<<"$out" && ok "shim usage" || ko "shim usage ($code)"
 out="$(CLODIA_APP_DIRS="$TMP/noapps" bash "$shim" version 2>&1)"
 grep -q "not installed" <<<"$out" && ok "shim version without an app" || ko "shim version: $out"
-mkapp "$TMP/apps2/Clodia.app" x
+mkapp "$TMP/apps2/Clodia Personal.app" x
 out="$(CLODIA_APP_DIRS="$TMP/noapps:$TMP/apps2" bash "$shim" version 2>&1)"
-grep -q "$TMP/apps2/Clodia.app" <<<"$out" && ok "shim finds the app in the configured dirs" || ko "shim dirs: $out"
+grep -q "$TMP/apps2/Clodia Personal.app" <<<"$out" && ok "shim finds the app in the configured dirs" || ko "shim dirs: $out"
 
 # 6. --help works when the script is piped, as through curl (#776).
 out="$(bash -s -- --help < "$HERE/install.sh" 2>&1)"; code=$?

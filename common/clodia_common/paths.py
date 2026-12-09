@@ -1,7 +1,7 @@
 """The app's data layout (clodia-platform#750, ADR 0001 §8).
 
 All data lives under one root, `CLODIA_HOME`, which the desktop app sets.
-On macOS the root is `~/Library/Application Support/Clodia`, on Windows
+On macOS the root is `~/Library/Application Support/Clodia Personal`, on Windows
 `%LOCALAPPDATA%\\Clodia`, and in tests a temporary directory. Each subtree
 has one writer (docs/data-ownership.md). Without `CLODIA_HOME` every
 accessor raises: there is no container default to fall back on.

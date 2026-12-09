@@ -22,7 +22,7 @@ Built from source, no Apple Developer account needed:
 curl -fsSL https://raw.githubusercontent.com/r-clodia/clodia-app/main/packaging/macos/install.sh | bash -s -- --backend-ssh-host terra
 ```
 
-Requirements, options and updates (`clodia-app update`): [docs/install-macos.md](docs/install-macos.md).
+Requirements, options and updates (`clodia-personal update`): [docs/install-macos.md](docs/install-macos.md).
 
 ## Layout
 

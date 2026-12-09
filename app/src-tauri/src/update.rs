@@ -1,4 +1,4 @@
-//! "Check for Updates…" (clodia-platform#756): runs `clodia-app update`
+//! "Check for Updates…" (clodia-platform#756): runs `clodia-personal update`
 //! detached. The shim quits this app, replaces the bundle and relaunches it.
 
 use std::path::PathBuf;
@@ -7,23 +7,23 @@ fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// `~/.local/bin/clodia-app`, installed by `packaging/macos/install.sh`.
+/// `~/.local/bin/clodia-personal`, installed by `packaging/macos/install.sh`.
 pub fn shim_path() -> PathBuf {
-    home().join(".local").join("bin").join("clodia-app")
+    home().join(".local").join("bin").join("clodia-personal")
 }
 
 /// What to tell the person when the shim is missing.
-pub const MISSING_SHIM: &str = "Updates need the clodia-app command, installed by \
-packaging/macos/install.sh. Run the installer again from the Clodia source to restore it.";
+pub const MISSING_SHIM: &str = "Updates need the clodia-personal command, installed by \
+packaging/macos/install.sh. Run the installer again from the Clodia Personal source to restore it.";
 
-/// Start `clodia-app update` outside this process (it will quit the app).
+/// Start `clodia-personal update` outside this process (it will quit the app).
 /// Returns the log file it writes to.
 pub fn start() -> Result<PathBuf, String> {
     let shim = shim_path();
     if !shim.is_file() {
         return Err(MISSING_SHIM.to_string());
     }
-    let logs = home().join("Library").join("Logs").join("Clodia");
+    let logs = home().join("Library").join("Logs").join(crate::config::APP_DIR);
     std::fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -73,6 +73,6 @@ mod tests {
 
     #[test]
     fn the_shim_lives_in_local_bin() {
-        assert!(shim_path().ends_with(".local/bin/clodia-app"));
+        assert!(shim_path().ends_with(".local/bin/clodia-personal"));
     }
 }
