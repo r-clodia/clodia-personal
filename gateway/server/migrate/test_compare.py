@@ -18,7 +18,7 @@ class CompareTests(MigrateHome):
         out = compare.run(b, a)          # order does not matter
         self.assertEqual(out["primary"]["host"], "terra")
         self.assertEqual(out["secondary_action"], "import-topics-only")
-        self.assertEqual(out["commands"][-1], f"clodia-app migrate import {b} --topics-only")
+        self.assertEqual(out["commands"][-1], f"clodia-personal migrate import {b} --topics-only")
 
     def test_overlapping_topics_archive_the_secondary(self):
         a, b = self._pair(["SEAL-1/a", "SEAL-1/c"], ["SEAL-1/c"], la=50.0, lb=90.0)

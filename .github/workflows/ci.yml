@@ -162,7 +162,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: brew install shellcheck && shellcheck -x packaging/macos/install.sh packaging/macos/clodia-app packaging/macos/test_install.sh packaging/terra/switch.sh packaging/terra/entrypoint.sh packaging/terra/test_switch.sh
+        run: brew install shellcheck && shellcheck -x packaging/macos/install.sh packaging/macos/clodia-personal packaging/macos/test_install.sh packaging/terra/switch.sh packaging/terra/entrypoint.sh packaging/terra/test_switch.sh
       - name: installer tests
         run: bash packaging/macos/test_install.sh
       - name: terra bridge tests (#788)
@@ -180,29 +180,29 @@ jobs:
         with:
           node-version: ${{ needs.versions.outputs.node }}
       # End to end, as a person would run it (clodia-platform#756). Same-machine
-      # mode needs an orchestrator port other than the front door's 7842 (#755).
+      # mode needs an orchestrator port other than the front door's 7952 (#755).
       - name: install from this commit
         run: bash packaging/macos/install.sh --repo "$GITHUB_WORKSPACE" --ref "$GITHUB_SHA" --orchestrator-port 7852
       - name: installed version
-        run: ~/.local/bin/clodia-app version
+        run: ~/.local/bin/clodia-personal version
       - name: the front door answers (no backend, so 502 JSON)
         run: |
-          open -g /Applications/Clodia.app
-          for _ in $(seq 1 30); do curl -s 127.0.0.1:7842/health >/tmp/h && break; sleep 1; done
+          open -g "/Applications/Clodia Personal.app"
+          for _ in $(seq 1 30); do curl -s 127.0.0.1:7952/health >/tmp/h && break; sleep 1; done
           cat /tmp/h
           grep -q backend_unreachable /tmp/h
       - name: update keeps app.toml and the data dir byte-identical
         run: |
-          d="$HOME/Library/Application Support/Clodia"
+          d="$HOME/Library/Application Support/Clodia Personal"
           before=$(find "$d" -type f ! -path '*/logs/*' -exec shasum {} + | sort)
-          CLODIA_APP_REPO="$GITHUB_WORKSPACE" ~/.local/bin/clodia-app update --ref "$GITHUB_SHA"
+          CLODIA_APP_REPO="$GITHUB_WORKSPACE" ~/.local/bin/clodia-personal update --ref "$GITHUB_SHA"
           after=$(find "$d" -type f ! -path '*/logs/*' -exec shasum {} + | sort)
           [ "$before" = "$after" ]
       - name: uninstall keeps the data dir
         run: |
-          ~/.local/bin/clodia-app uninstall
-          test ! -d /Applications/Clodia.app
-          test -f "$HOME/Library/Application Support/Clodia/app.toml"
+          ~/.local/bin/clodia-personal uninstall
+          test ! -d "/Applications/Clodia Personal.app"
+          test -f "$HOME/Library/Application Support/Clodia Personal/app.toml"
 
   brand-assets:
     needs: versions

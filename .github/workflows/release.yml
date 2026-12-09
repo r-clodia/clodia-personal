@@ -51,7 +51,7 @@ jobs:
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
           echo "created=true" >> "$GITHUB_OUTPUT"
 
-  # The self-contained Clodia.app and .dmg for macOS arm64 (ADR 0002 §12, N16),
+  # The self-contained Clodia Personal.app and .dmg for macOS arm64 (ADR 0002 §12, N16),
   # attached to the release. Here and not in a workflow on `release`: a release
   # created with GITHUB_TOKEN triggers no other workflow.
   versions:
@@ -85,7 +85,7 @@ jobs:
           version: ${{ needs.versions.outputs.uv }}
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
-      - name: build Clodia.app and the .dmg, with the smoke test
+      - name: build Clodia Personal.app and the .dmg, with the smoke test
         run: bash packaging/macos/build-dmg.sh --out dist --smoke
       - name: attach to the release
         env:

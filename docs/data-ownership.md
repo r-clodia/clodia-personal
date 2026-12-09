@@ -1,6 +1,6 @@
 # Data ownership
 
-All data lives under `CLODIA_HOME`: `~/Library/Application Support/Clodia` on macOS, `%LOCALAPPDATA%\Clodia` on Windows. The desktop app sets it, and without it neither backend starts (clodia-platform#750, ADR 0001 §8). The code reads every path through `clodia_common.paths`; this table is that module in prose.
+All data lives under `CLODIA_HOME`: `~/Library/Application Support/Clodia Personal` on macOS, `%LOCALAPPDATA%\Clodia Personal` on Windows. The desktop app sets it, and without it neither backend starts (clodia-platform#750, ADR 0001 §8). The code reads every path through `clodia_common.paths`; this table is that module in prose.
 
 | Path under `CLODIA_HOME` | Accessor | Was (container) | Written by | Read by |
 |---|---|---|---|---|

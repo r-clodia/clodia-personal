@@ -70,7 +70,7 @@ class JudgesAgainstTheWindowsBaseline(unittest.TestCase):
 
 class TheTestSandbox(unittest.TestCase):
     def test_no_real_data_dir_and_no_real_gateway(self):
-        live = "/Users/x/Library/Application Support/Clodia"
+        live = "/Users/x/Library/Application Support/Clodia Personal"
         env = run_suite.test_env({"CLODIA_HOME": live})
         self.assertNotEqual(env["CLODIA_HOME"], live)          # the live data root (#750)
         self.assertIn("clodia-suite-", env["CLODIA_HOME"])

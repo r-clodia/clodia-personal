@@ -7,21 +7,25 @@ install is available as a professional service.
 
 ## From the .dmg (recommended)
 
-Each release of clodia-personal carries `Clodia-<version>-arm64.dmg`, for Apple
+Each release of clodia-personal carries `ClodiaPersonal-<version>-arm64.dmg`, for Apple
 silicon (ADR 0002 §12). It is self-contained: the backends, their Python, uv and
 Node are inside the app, and nothing else needs to be installed.
 
-1. Open the .dmg and drag **Clodia** to **Applications**.
-2. The first time, right-click Clodia.app → **Open**. The app is signed ad hoc,
+1. Open the .dmg and drag **Clodia Personal** to **Applications**.
+2. The first time, right-click Clodia Personal.app → **Open**. The app is signed ad hoc,
    or with your local certificate when built by you, not by Apple.
-3. Clodia starts empty, with no rooms and no packs. It keeps its data in
-   `~/Library/Application Support/Clodia` and each room's files in
-   `~/Clodia/<room>`.
+3. Clodia Personal starts empty, with no rooms and no packs. It keeps its data in
+   `~/Library/Application Support/Clodia Personal` and each room's files in
+   `~/Clodia/<room>`. Its front door is `127.0.0.1:7952`.
+
+Clodia Personal is a separate app from the old Clodia.app. Each has its own bundle
+identifier (`io.github.r-clodia.clodia-personal`), data and log folders, port and
+single-instance lock. The two run side by side, so the old app does not need to be closed.
 
 To build the .dmg yourself:
 
 ```sh
-bash packaging/macos/build-dmg.sh --smoke     # → dist/Clodia-<version>-arm64.dmg
+bash packaging/macos/build-dmg.sh --smoke     # → dist/ClodiaPersonal-<version>-arm64.dmg
 ```
 
 It needs the tools below plus `uv`. `CLODIA_SIGN_IDENTITY` selects a local
@@ -46,7 +50,7 @@ if something is missing. The Rust version itself comes from
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/r-clodia/clodia-app/main/packaging/macos/install.sh \
+curl -fsSL https://raw.githubusercontent.com/r-clodia/clodia-personal/main/packaging/macos/install.sh \
   | bash -s -- --backend-ssh-host terra
 ```
 
@@ -58,17 +62,17 @@ Options:
   stack (phase 1 of ADR 0001, clodia-platform#749). It needs `uv`
   (`brew install uv`). See "Native backends" below.
 - `--ref <tag|branch|sha>`: build this version instead of the latest release.
-- `--repo <url|path>`: build from another clone of clodia-app.
+- `--repo <url|path>`: build from another clone of clodia-personal.
 
 What it does:
-1. keeps the source in `~/Library/Caches/Clodia/src`;
+1. keeps the source in `~/Library/Caches/Clodia Personal/src`;
 2. builds the web and the app;
-3. installs `Clodia.app` in `/Applications`, or in `~/Applications` if you
+3. installs `Clodia Personal.app` in `/Applications`, or in `~/Applications` if you
    cannot write to `/Applications`;
-4. writes `~/Library/Application Support/Clodia/app.toml` the first time only;
-5. installs the `clodia-app` command in `~/.local/bin`.
+4. writes `~/Library/Application Support/Clodia Personal/app.toml` the first time only;
+5. installs the `clodia-personal` command in `~/.local/bin`.
 
-Every run is logged in `~/Library/Logs/Clodia/`.
+Every run is logged in `~/Library/Logs/Clodia Personal/`.
 
 ## Backend on this Mac
 
@@ -82,7 +86,7 @@ then `docker compose up -d ingress`, and `orchestrator_port = 7852` in
 With `mode = "native"` under `[backend]` in `app.toml` (written by `--native`), the app does not talk to containers. It starts the gateway and the orchestrator from the source checkout itself.
 
 **Where they come from**
-- The source checkout is `[native] source_dir`, by default `~/Library/Caches/Clodia/src`.
+- The source checkout is `[native] source_dir`, by default `~/Library/Caches/Clodia Personal/src`.
 - Each backend runs with its own `uv` environment.
 - Updates sync those environments again.
 
@@ -92,23 +96,23 @@ With `mode = "native"` under `[backend]` in `app.toml` (written by `--native`), 
 - After 5 crashes in 5 minutes it stays down, and the window shows the error with the last lines of its log.
 - When you quit the app, both backends stop, together with the agents they started.
 
-**Logs:** `~/Library/Application Support/Clodia/logs/{gateway,orchestrator,app}.log`.
+**Logs:** `~/Library/Application Support/Clodia Personal/logs/{gateway,orchestrator,app}.log`.
 
 **App menu**
 - **Restart Backends** waits for the running turns to finish, then restarts both backends.
 - **Open at Login** starts Clodia when you log in.
 
-Until clodia-platform#750, the native backends keep their data in `~/Library/Application Support/Clodia/backend/`, and a native install starts empty. Moving an existing instance into it is clodia-platform#758.
+Until clodia-platform#750, the native backends keep their data in `~/Library/Application Support/Clodia Personal/backend/`, and a native install starts empty. Moving an existing instance into it is clodia-platform#758.
 
 ## Update and remove
 
 ```sh
-clodia-app update            # the latest release, if newer than the installed one
-clodia-app update --ref main # a specific branch, tag or commit
-clodia-app version
-clodia-app uninstall         # keeps your data
-clodia-app uninstall --purge # also deletes the data, after typing DELETE
+clodia-personal update            # the latest release, if newer than the installed one
+clodia-personal update --ref main # a specific branch, tag or commit
+clodia-personal version
+clodia-personal uninstall         # keeps your data
+clodia-personal uninstall --purge # also deletes the data, after typing DELETE
 ```
 
-"Check for Updates…" in the Clodia menu runs `clodia-app update`: the app
+"Check for Updates…" in the Clodia menu runs `clodia-personal update`: the app
 closes, is replaced and reopens. Updates never change `app.toml` or your data.

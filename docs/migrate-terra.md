@@ -21,7 +21,7 @@ sudo -u clodia -i sh -c 'cd ~/clodia && docker compose start agent-server clodia
 # 4. Hand the bundle to davide, then dry-run it. The dry run imports into a
 #    temporary data directory, runs verify, and deletes the temporary directory.
 sudo chown davide /Users/Shared/terra-*.tar
-clodia-app migrate import --dry-run /Users/Shared/terra-….tar > dry-run.json
+clodia-personal migrate import --dry-run /Users/Shared/terra-….tar > dry-run.json
 ```
 
 The report is JSON:
@@ -33,8 +33,8 @@ The report is JSON:
 ## 1. The switch
 
 1. Stop `agent-server` and `clodia-tools` on terra, then export a **new** bundle, as in steps 1–2 above.
-2. Install the native app if it is not installed yet: `install.sh --native` (or `clodia-app update`). Do not open it.
-3. Run `clodia-app migrate import /Users/Shared/terra-….tar`. This does four things:
+2. Install the native app if it is not installed yet: `install.sh --native` (or `clodia-personal update`). Do not open it.
+3. Run `clodia-personal migrate import /Users/Shared/terra-….tar`. This does four things:
    - it refuses a data directory that already holds data;
    - it copies everything to the #750 layout, with files 0600 and directories 0700;
    - it turns built-in RAG on, downloads the pinned e5-small model and re-embeds the collections;

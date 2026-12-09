@@ -111,7 +111,7 @@ fn prepare(data_dir: &std::path::Path) -> Start {
         Ok(l) => l,
         Err(e) => {
             return Start::Problem(format!(
-                "Port {port} on 127.0.0.1 is not available ({e}).\n\nIs Clodia already running, \
+                "Port {port} on 127.0.0.1 is not available ({e}).\n\nIs Clodia Personal already running, \
                  or is another program using it? The port is set under [frontdoor] in app.toml."
             ))
         }
@@ -180,9 +180,9 @@ fn prepare(data_dir: &std::path::Path) -> Start {
 fn problem_page(message: &str) -> Url {
     let escaped = message.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let html = format!(
-        "<!doctype html><meta charset=utf-8><title>Clodia</title>\
+        "<!doctype html><meta charset=utf-8><title>Clodia Personal</title>\
          <body style=\"font:15px -apple-system,system-ui,sans-serif;max-width:40em;margin:3em auto;\
-         padding:0 1em;line-height:1.5\"><h2>Clodia cannot start</h2>\
+         padding:0 1em;line-height:1.5\"><h2>Clodia Personal cannot start</h2>\
          <pre style=\"white-space:pre-wrap;font:inherit\">{escaped}</pre></body>"
     );
     let encoded: String = url::form_urlencoded::byte_serialize(html.as_bytes()).collect();
@@ -271,7 +271,7 @@ fn new_window_handler(
             let label = format!("{}{}", if tab { "topic-" } else { "w" }, WINDOW_SEQ.fetch_add(1, Ordering::Relaxed));
             let mut builder = WebviewWindowBuilder::new(&handle, label, WebviewUrl::External(url.clone()))
                 .window_features(features)
-                .title("Clodia")
+                .title("Clodia Personal")
                 .on_navigation(|_url| true)
                 .on_new_window(new_window_handler(handle.clone(), origin.clone()))
                 .on_document_title_changed(|w, title| {
@@ -367,7 +367,7 @@ pub fn run() {
                 }
                 if event.id() == "check-updates" {
                     let text = match update::start() {
-                        Ok(_) => "Clodia is updating: it will close and reopen when the new version is installed.".to_string(),
+                        Ok(_) => "Clodia Personal is updating: it will close and reopen when the new version is installed.".to_string(),
                         Err(e) => e,
                     };
                     if let Some(w) = app.get_webview_window("main") {

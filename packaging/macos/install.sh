@@ -12,12 +12,12 @@
 # The data directory is never touched beyond creating app.toml once.
 set -euo pipefail
 
-REPO_URL="${CLODIA_APP_REPO:-https://github.com/r-clodia/clodia-app}"
-SRC="${CLODIA_SRC_DIR:-$HOME/Library/Caches/Clodia/src}"
-DATA="${CLODIA_DATA_DIR:-$HOME/Library/Application Support/Clodia}"
+REPO_URL="${CLODIA_APP_REPO:-https://github.com/r-clodia/clodia-personal}"
+SRC="${CLODIA_SRC_DIR:-$HOME/Library/Caches/Clodia Personal/src}"
+DATA="${CLODIA_DATA_DIR:-$HOME/Library/Application Support/Clodia Personal}"
 BIN_DIR="${CLODIA_BIN_DIR:-$HOME/.local/bin}"
-LOG_DIR="${CLODIA_LOG_DIR:-$HOME/Library/Logs/Clodia}"
-APP_NAME="Clodia.app"
+LOG_DIR="${CLODIA_LOG_DIR:-$HOME/Library/Logs/Clodia Personal}"
+APP_NAME="Clodia Personal.app"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -121,7 +121,7 @@ write_config() {
 # Clodia desktop app configuration (clodia-platform#755).
 
 [frontdoor]
-port = 7842                 # bound on 127.0.0.1 only
+port = 7952                 # bound on 127.0.0.1 only
 
 [backend]
 mode = "$mode"         # "containers" (today's stack, here or over ssh) or "native" (#749)
@@ -209,7 +209,7 @@ main() {
   local dest="$dest_dir/$APP_NAME" was_running=0 _
   if pgrep -f "$dest/Contents/MacOS/" >/dev/null 2>&1; then
     was_running=1
-    osascript -e 'quit app "Clodia"' >/dev/null 2>&1 || true
+    osascript -e 'quit app "Clodia Personal"' >/dev/null 2>&1 || true
     for _ in $(seq 1 20); do
       pgrep -f "$dest/Contents/MacOS/" >/dev/null 2>&1 || break
       sleep 0.5
@@ -234,9 +234,9 @@ main() {
   # 6. shim
   mkdir -p "$BIN_DIR"
   sed -e "s#@CLODIA_SRC@#$SRC#g" -e "s#@CLODIA_REPO@#$REPO_URL#g" \
-    "$SRC/packaging/macos/clodia-app" > "$BIN_DIR/clodia-app.new"
-  chmod 755 "$BIN_DIR/clodia-app.new"
-  mv "$BIN_DIR/clodia-app.new" "$BIN_DIR/clodia-app"
+    "$SRC/packaging/macos/clodia-personal" > "$BIN_DIR/clodia-personal.new"
+  chmod 755 "$BIN_DIR/clodia-personal.new"
+  mv "$BIN_DIR/clodia-personal.new" "$BIN_DIR/clodia-personal"
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *) echo "note: add $BIN_DIR to your PATH: echo 'export PATH=\"$BIN_DIR:\$PATH\"' >> ~/.zprofile" ;;
@@ -255,7 +255,7 @@ main() {
   fi
   echo "  data:   $DATA"
   echo "  source: $SRC ($REF)"
-  echo "  update: clodia-app update"
+  echo "  update: clodia-personal update"
   echo "Next: open Clodia and log in with your recovery key."
 }
 
