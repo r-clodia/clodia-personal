@@ -92,14 +92,12 @@ tar -xzf "$WORK/$NODE_TGZ" -C "$WORK"
 mv "$WORK/node-v$NODE_VER-darwin-arm64" "$R/tools/node"
 for b in node npm npx; do ln -sf "../node/bin/$b" "$R/tools/bin/$b"; done
 
-# 5. Sign: a local certificate when given, else ad hoc.
-ID="${CLODIA_SIGN_IDENTITY:--}"
-step "codesign (${ID/#-/ad hoc})"
-codesign --force --deep --sign "$ID" "$APP" 2>/dev/null
-
-# 6. Smoke: the bundled backends import and the gateway answers /health.
+# 5. Smoke: the bundled backends import and the gateway answers /health.
+# Nothing may be written inside the bundle, or its signature breaks and macOS
+# calls the downloaded app "damaged": bytecode goes to a prefix outside it.
 if [ "$SMOKE" = 1 ]; then
   step "smoke test"
+  export PYTHONPYCACHEPREFIX="$WORK/pycache"
   "$R/gateway/runtime/bin/python3" -c "import mcp, starlette, onnxruntime, sqlite_vec, clodia_common" \
     || die "gateway runtime is missing dependencies"
   (cd "$R/orchestrator" && ./runtime/bin/python3 -c "import fastapi, claude_agent_sdk, clodia_common") \
@@ -113,7 +111,8 @@ if [ "$SMOKE" = 1 ]; then
             CLODIA_GATEWAY_INTERNAL_SOCKET="$WORK/gw.sock" CLODIA_GATEWAY_PORT="$gport"
             CLODIA_ORCH_PORT="$oport" SERVER_HOST=127.0.0.1
             CLODIA_TOOLS_MCP_URL="http://127.0.0.1:$gport/mcp/" CLODIA_APP_SECRET="$secret"
-            CLODIA_ORCHESTRATOR_SECRET="$osecret" CLODIA_BUILD_INFO="$R/build-info.json")
+            CLODIA_ORCHESTRATOR_SECRET="$osecret" CLODIA_BUILD_INFO="$R/build-info.json"
+            PYTHONPYCACHEPREFIX="$WORK/pycache")
   (cd "$R/gateway" && exec env -i "${childenv[@]}" ./runtime/bin/python3 cli.py --http \
      --host 127.0.0.1 --port "$gport" > "$WORK/gw.log" 2>&1) &
   gw=$!
@@ -130,6 +129,22 @@ if [ "$SMOKE" = 1 ]; then
   kill $gw $orch 2>/dev/null; wait $gw $orch 2>/dev/null || true
   echo "smoke: gateway and orchestrator /health ok" >&2
 fi
+
+# 6. Sign last, so the signature covers exactly what ships: a local
+# certificate when given, else ad hoc. The bytecode is rebuilt first as
+# unchecked-hash .pyc, which Python never rewrites: a child started without
+# the app's PYTHONPYCACHEPREFIX (supervisor::child_env), such as an isolated
+# `python -I` probe, finds it valid and writes nothing into the bundle.
+step "bytecode"
+find "$APP" -name __pycache__ -type d -prune -exec rm -rf {} +
+for comp in gateway orchestrator; do
+  env -u PYTHONPYCACHEPREFIX "$R/$comp/runtime/bin/python3" -m compileall -q -j 0 \
+    --invalidation-mode unchecked-hash "$R/$comp" "$R/common" >/dev/null || true
+done
+ID="${CLODIA_SIGN_IDENTITY:--}"
+step "codesign (${ID/#-/ad hoc})"
+codesign --force --deep --sign "$ID" "$APP" 2>/dev/null
+codesign --verify --deep --strict "$APP" || die "the signature of $APP does not verify"
 
 # 7. The .dmg: the app and a link to /Applications.
 DMG="$OUT/ClodiaPersonal-$VERSION-arm64.dmg"

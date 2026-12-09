@@ -12,8 +12,10 @@ silicon (ADR 0002 §12). It is self-contained: the backends, their Python, uv an
 Node are inside the app, and nothing else needs to be installed.
 
 1. Open the .dmg and drag **Clodia Personal** to **Applications**.
-2. The first time, right-click Clodia Personal.app → **Open**. The app is signed ad hoc,
-   or with your local certificate when built by you, not by Apple.
+2. The first time, macOS says it cannot verify the developer: the app is signed
+   ad hoc (or with your local certificate when built by you), not by Apple. Open
+   **System Settings → Privacy & Security** and click **Open Anyway**, or run
+   `xattr -dr com.apple.quarantine "/Applications/Clodia Personal.app"` once.
 3. Clodia Personal starts empty, with no rooms and no packs. It keeps its data in
    `~/Library/Application Support/Clodia Personal` and each room's files in
    `~/Clodia/<room>`. Its front door is `127.0.0.1:7952`.

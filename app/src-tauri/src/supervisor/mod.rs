@@ -212,6 +212,9 @@ pub fn child_env(launch: &Launch, data_dir: &Path, bundle: &Path) -> Vec<(String
         ("CLODIA_BUNDLE_ROOT".into(), bundle.to_string_lossy().into_owned()),
         // The gateway's /internal routes, on a unix socket only (#751).
         ("CLODIA_GATEWAY_INTERNAL_SOCKET".into(), internal_socket(data_dir).to_string_lossy().into_owned()),
+        // Bytecode in the data dir, never next to the code: a write inside a
+        // signed Clodia Personal.app breaks its signature ("damaged").
+        ("PYTHONPYCACHEPREFIX".into(), data_dir.join("cache").join("pycache").to_string_lossy().into_owned()),
     ];
     let uv = tools.join("uv");
     if uv.is_file() {

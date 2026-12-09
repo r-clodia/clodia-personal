@@ -3,6 +3,14 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.30.1 · 2026-12-09
+
+- **Fix: the downloaded app no longer shows as "damaged".**
+  - **Cause.** The dmg's smoke test ran after signing and wrote `__pycache__` into the bundle, so the signature no longer matched. macOS refuses a quarantined app with a broken signature.
+  - **Build order.** The build now runs the smoke test with bytecode outside the bundle. It then rebuilds all bytecode as unchecked-hash `.pyc`, which Python never rewrites, signs last, and fails if `codesign --verify --deep --strict` does not pass.
+  - **At run time.** The app gives its backends `PYTHONPYCACHEPREFIX=<data>/cache/pycache`, so a running app never writes inside its own bundle either.
+- **Provisional icon.** "CP" on an amber background, distinct from the old Clodia.app. The source is `app/src-tauri/icons/src/make-provisional-icon.py`.
+
 ## 0.30.0 · 2026-12-09
 
 - **Clodia Personal is a separate app from the old Clodia.app.** The two run side by side, so the old app does not need to be closed.
