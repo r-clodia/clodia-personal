@@ -2635,6 +2635,29 @@ async def _room_capabilities(tier: str, name: str) -> list[str]:
         return []
 
 
+async def _room_pinned_provider(tier: str, name: str) -> str | None:
+    """The provider pinned on the room (ADR 0002 §5, N4), or None."""
+    try:
+        topic = await topics_client.async_open_topic(tier, name)
+        return ((topic or {}).get("meta") or {}).get("provider") or None
+    except Exception:  # noqa: BLE001 — unreadable: the automatic choice
+        return None
+
+
+async def _announce_fallback(tier: str, name: str, override: dict) -> None:
+    """The pinned provider could not serve, so the room switched (R7): say so
+    once, in the channel."""
+    pinned = override.get("fallback_from")
+    if not pinned:
+        return
+    testo = (f"⚠️ Il provider fissato per la stanza, **{pinned}**, non è disponibile ora: "
+             f"uso **{override.get('provider')}** (SEAL adeguato alla stanza).")
+    try:
+        await topics_client.async_post_message(tier, name, "system", testo, kind="system")
+    except Exception as e:  # noqa: BLE001
+        LOG.warning("ripiego provider %s/%s non annunciato: %s", tier, name, e)
+
+
 def _chat_of_spawn(tier: str, name: str, seed: str, spawn: str | None) -> str | None:
     """`chat_id` della sessione viva il cui SPAWN si chiama `spawn`, o None.
 
@@ -2846,8 +2869,10 @@ async def _start_turn(tier: str, name: str, tier_real: str, spec, principal: str
         chat = manager.get(chat_id)
     except KeyError:
         try:
-            override = topic_runtime_override(spec.name, tier_real)
+            override = topic_runtime_override(spec.name, tier_real,
+                                              await _room_pinned_provider(tier, name))
             override["capabilities"] = await _room_capabilities(tier, name)
+            await _announce_fallback(tier, name, override)
             if inst_ord is not None and inst_ord > 1:
                 # Solo l'ordinale minimo scrive la memory del seed: le altre
                 # istanze la ricevono in sola lettura (issue#94).
@@ -4532,6 +4557,16 @@ async def _provider_della_stanza_ancora_valido(tier: str, name: str, tier_real: 
     except KeyError:
         return True                      # non esiste: la create farà la scelta
     in_uso = session_provider(chat)
+    # The owner pinned another provider (ADR 0002 §5, N4): an explicit act, so
+    # the session is recreated on it even if the current one still qualifies.
+    pinned = await _room_pinned_provider(tier, name)
+    if pinned and in_uso and pinned != in_uso and not _chat_busy(chat_id):
+        from ..sdk_runtime.session import pinned_provider_usable
+        if await asyncio.to_thread(pinned_provider_usable, spec.name, pinned, tier_real):
+            LOG.info("provider di %s su %s/%s: %s → %s (fissato dalla stanza)",
+                     spec.name, tier, name, in_uso, pinned)
+            await manager.delete(chat_id)
+            return True
     # Il modello va passato, non dedotto qui: un provider può essere connesso,
     # non in pausa e idoneo al tier, e comunque RIFIUTARE il modello di questo
     # agente — è il caso di clodia-logic#399, dove la sessione sopravviveva al
@@ -5772,8 +5807,10 @@ async def run_topic_turn(tier: str, name: str, meta: dict,
         chat = manager.get(chat_id)
     except KeyError:
         try:
-            override = topic_runtime_override(responder.name, tier_real)
+            override = topic_runtime_override(responder.name, tier_real,
+                                              await _room_pinned_provider(tier, name))
             override["capabilities"] = await _room_capabilities(tier, name)
+            await _announce_fallback(tier, name, override)
             activity_log.append(responder.name, "provider_selected", {
                 "channel": f"{tier}/{name}",
                 "tier": tier_real,

@@ -3,6 +3,17 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.29.0 · 2026-12-09
+
+- **One provider per room, chosen by its SEAL (N4, #8, ADR 0002 §5).**
+  - **Automatic choice.** A room runs on the first connected, unpaused provider whose SEAL covers it.
+  - **Pinning.** The owner can pin another eligible provider (`GET|POST /clodia/channels/{tier}/{name}/provider`; the gateway stores `meta.provider`). A provider below the room's SEAL is refused, and an imported archive never pins one.
+  - **Fallback (R7).** When the pinned provider cannot serve (down, paused, or not serving the model), the room uses the next eligible provider and says so once in the channel. A live idle session moves to a newly pinned provider.
+  - **UI.**
+    - PROVIDERS shows, for each SEAL level, the provider rooms of that level use (`GET /api/providers/room-selection`).
+    - The room's tools panel has «Provider della stanza».
+  - **Cleanup.** Leftover CSS of the removed access requests.
+
 ## 0.28.0 · 2026-12-08
 
 - **Room capabilities: part 1 of N2 (#6, ADR 0002 §4.1).** What an agent can do in a room comes from the room.

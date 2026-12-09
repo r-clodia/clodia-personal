@@ -23,6 +23,7 @@ del genere è l'endpoint, non la chiave.
 """
 from __future__ import annotations
 
+import asyncio
 import fnmatch
 import json
 import logging
@@ -776,6 +777,17 @@ def _parse_code_state(raw: str) -> tuple[str, str | None]:
         code, _, state = raw.partition("#")
         return code, (state or None)
     return raw, None
+
+
+@router.get("/api/providers/room-selection")
+async def room_selection(request: Request) -> dict:
+    """Per SEAL level, the provider a room of that level runs on (ADR 0002 §5,
+    N4): the first eligible in the providers' order, None when none covers it."""
+    from ..sdk_runtime.session import agent_effective_provider_for_tier
+    from ..agents.sizes import DEFAULT_ORCHESTRATOR
+    seals = ("SEAL-0", "SEAL-1", "SEAL-2", "SEAL-3", "SEAL-4")
+    return {"selection": {s: await asyncio.to_thread(agent_effective_provider_for_tier,
+                                                     DEFAULT_ORCHESTRATOR, s) for s in seals}}
 
 
 @router.get("/api/providers")

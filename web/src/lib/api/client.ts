@@ -3273,6 +3273,18 @@ export async function restoreTest(opts: RequestOptions = {}): Promise<{ ok: bool
 	return apiPost('/tools/backup/restore-test', {}, opts);
 }
 
+// ── The room's provider (ADR 0002 §5, N4) ───────────────────────────────────
+export interface RoomProvider { pinned: string | null; effective: string | null; fallback: boolean; tier: string; eligible: string[] }
+export async function getRoomProvider(tier: string, name: string, opts: RequestOptions = {}): Promise<RoomProvider> {
+	return apiGet<RoomProvider>(`/clodia/channels/${encodeURIComponent(tier)}/${encodeURIComponent(name)}/provider`, opts);
+}
+export async function setRoomProvider(tier: string, name: string, provider: string | null, opts: RequestOptions = {}): Promise<unknown> {
+	return apiPost(`/clodia/channels/${encodeURIComponent(tier)}/${encodeURIComponent(name)}/provider`, { provider }, opts);
+}
+export async function getRoomSelection(opts: RequestOptions = {}): Promise<{ selection: Record<string, string | null> }> {
+	return apiGet('/api/providers/room-selection', opts);
+}
+
 // ── Packs active in a room (ADR 0002 §4.1, N2) ─────────────────────────────
 export interface RoomPacks {
 	packs: string[];

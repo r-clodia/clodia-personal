@@ -420,6 +420,27 @@ async def set_orchestrator(request: Request):
         return JSONResponse({"error": str(e)}, status_code=400)
 
 
+async def room_provider_route(request: Request):
+    """POST …/provider {provider|null, by}: pin or unpin the room's provider
+    (ADR 0002 §5, N4). Internal route like `orchestrator`."""
+    _, err = _authorize(request)
+    if err:
+        return err
+    try:
+        body = (await request.json()) or {}
+    except Exception:  # noqa: BLE001
+        body = {}
+    try:
+        res = await asyncio.to_thread(
+            _service().set_room_provider, request.path_params["tier"],
+            request.path_params["name"], body.get("provider"),
+            str(body.get("by") or "").strip())
+        _invalidate_list_cache()
+        return JSONResponse(res)
+    except TopicError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
 async def room_packs_route(request: Request):
     """GET  …/packs → {packs, skills_off}
     POST …/packs {action: activate|deactivate|skill_off|skill_on, pack?, skill?, by}
@@ -1710,6 +1731,8 @@ def _snapshot_meta_bytes(raw: bytes, tier: str) -> bytes:
     # are the room's tool perimeter, like the toolbox below; reactivated here.
     meta.pop("packs", None)
     meta.pop("skills_off", None)
+    # Nor a pinned provider (N4): it names a provider of THIS instance.
+    meta.pop("provider", None)
     # Nor the message-box code (#583, review of #416): an archive could carry
     # another topic's code and take its mail. The boot backfill gives the
     # restored topic a fresh one.
@@ -1994,6 +2017,7 @@ routes = [
     Route("/internal/topics/{tier}/{name}/goal", set_goal, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/orchestrator", set_orchestrator, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/packs", room_packs_route, methods=["GET", "POST"]),
+    Route("/internal/topics/{tier}/{name}/provider", room_provider_route, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/participants", participants, methods=["POST", "DELETE"]),
     Route("/internal/topics/{tier}/{name}/drive-folder", drive_folder, methods=["POST"]),
     Route("/internal/topics/{tier}/{name}/data", topic_data_route, methods=["POST"]),
