@@ -198,15 +198,6 @@
 />
 
 <style>
-	.req { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; }
-	.req-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-	.req-name { font-weight: 600; font-size: 13px; }
-	.req-contact { font-size: 11px; color: var(--fg-muted); }
-	.req-clear { font-size: 11px; color: var(--fg-muted); display: inline-flex; align-items: center; gap: 5px; }
-	.req-clear select { background: rgba(0,0,0,0.25); border: 1px solid var(--border); color: var(--fg); font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 6px; }
-	.req-ok { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-fg); font: inherit; font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
-	.req-no { background: transparent; border: 1px solid var(--border); color: var(--fg); font: inherit; font-size: 12px; padding: 6px 11px; border-radius: 7px; cursor: pointer; }
-	.req-ok:disabled, .req-no:disabled { opacity: .5; cursor: not-allowed; }
 
 	.head {
 		display: flex;

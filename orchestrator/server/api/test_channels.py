@@ -1070,7 +1070,7 @@ class ChannelQueueTests(unittest.IsolatedAsyncioTestCase):
         channels.manager.create = create
         channels._channel_message = noop_async
         channels._typing = noop_async
-        channels.topic_runtime_override = lambda agent, tier: {
+        channels.topic_runtime_override = lambda agent, tier, pinned=None: {
             "provider": "test-provider",
             "topic_tier": tier,
         }

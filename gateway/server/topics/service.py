@@ -3656,6 +3656,26 @@ class TopicService:
             self._write_meta(tier, name, meta, ver)
         return {"packs": packs, "skills_off": off, "changed": changed}
 
+    _PROVIDER_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+
+    def set_room_provider(self, tier: str, name: str, provider: str | None, by: str = "") -> dict:
+        """Pin the room's provider, or unpin it with None (ADR 0002 §5, N4).
+        An owner's act: the agent-server checks the owner and that the
+        provider's SEAL covers the room, then passes the principal in `by`."""
+        meta, ver = self._read_meta(tier, name)
+        prima = meta.get("provider") or None
+        p = str(provider or "").strip() or None
+        if p is not None and not self._PROVIDER_ID.match(p):
+            raise TopicError(f"provider non valido: {provider!r}")
+        if p == prima:
+            return {"provider": p, "previous": prima, "changed": False}
+        if p is None:
+            meta.pop("provider", None)
+        else:
+            meta["provider"] = p
+        self._write_meta(tier, name, meta, ver)
+        return {"provider": p, "previous": prima, "changed": True, "by": by}
+
     def set_orchestrator(self, tier: str, name: str, who: str | None, by: str = "") -> dict:
         """The room's ORCHESTRATOR (clodia-platform#667): a participant of the
         room — any AI agent since #695, no longer one of three seeds; None =

@@ -424,6 +424,18 @@ def tools_epoch(tier: str, name: str, agent: str) -> str:
     return str(r.json().get("epoch") or "")
 
 
+def set_room_provider(tier: str, name: str, provider: str | None, by: str) -> dict:
+    """Pin (or unpin, with None) the room's provider (ADR 0002 §5, N4)."""
+    url = f"{_base()}/{tier}/{name}/provider"
+    try:
+        r = _gw_http.post(url, headers=_headers(), json={"provider": provider, "by": by}, timeout=30)
+    except requests.RequestException as e:
+        raise TopicsClientError(f"gateway provider irraggiungibile: {e}") from e
+    if r.status_code != 200:
+        raise _http_error("provider", r)
+    return r.json()
+
+
 def room_packs(tier: str, name: str, body: dict | None = None) -> dict:
     """The packs active in a room and its switched-off skills (ADR 0002 §4.1,
     N2): GET without `body`, POST with it."""

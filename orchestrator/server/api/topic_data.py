@@ -289,3 +289,55 @@ async def post_room_packs(tier: str, name: str, request: Request) -> dict:
     if out.get("changed"):
         _tools_changed(f"{tier}/{name}")
     return out
+
+
+# ── The room's provider (ADR 0002 §5, N4) ───────────────────────────────────
+_SEALS = ("SEAL-0", "SEAL-1", "SEAL-2", "SEAL-3", "SEAL-4")
+
+
+@router.get("/clodia/channels/{tier}/{name}/provider")
+async def get_room_provider(tier: str, name: str, request: Request) -> dict:
+    """`{pinned, effective, fallback, eligible: [...]}` for this room: the
+    pinned provider, the one turns run on now, and those whose SEAL covers it."""
+    await _room_person(request, tier, name, owner=False)
+    from ..sdk_runtime.session import pinned_provider_usable, agent_effective_provider_for_tier
+    from ..agents.sizes import DEFAULT_ORCHESTRATOR
+    from .providers import connected_provider_ids, provider_meets_tier
+    try:
+        topic = await asyncio.to_thread(topics_client.open_topic, tier, name)
+    except topics_client.TopicsClientError as e:
+        raise _gw(e)
+    meta = (topic or {}).get("meta") or {}
+    room_tier = meta.get("tier") or tier
+    pinned = meta.get("provider") or None
+
+    def compute():
+        usable = bool(pinned) and pinned_provider_usable(DEFAULT_ORCHESTRATOR, pinned, room_tier)
+        effective = pinned if usable else agent_effective_provider_for_tier(DEFAULT_ORCHESTRATOR, room_tier)
+        eligible = sorted(p for p in connected_provider_ids() if provider_meets_tier(p, room_tier))
+        return {"pinned": pinned, "effective": effective, "fallback": bool(pinned) and not usable,
+                "tier": room_tier, "eligible": eligible}
+    return await asyncio.to_thread(compute)
+
+
+@router.post("/clodia/channels/{tier}/{name}/provider")
+async def post_room_provider(tier: str, name: str, request: Request) -> dict:
+    """`{provider: id | null}`, owner only: pin the room's provider, which must
+    cover the room's SEAL, or go back to the automatic choice."""
+    who = await _room_person(request, tier, name, owner=True)
+    from .providers import provider_meets_tier
+    body = (await request.json()) or {}
+    provider = str(body.get("provider") or "").strip() or None
+    if provider is not None:
+        try:
+            topic = await asyncio.to_thread(topics_client.open_topic, tier, name)
+        except topics_client.TopicsClientError as e:
+            raise _gw(e)
+        room_tier = ((topic or {}).get("meta") or {}).get("tier") or tier
+        if not provider_meets_tier(provider, room_tier):
+            raise HTTPException(400, f"{provider} non copre il SEAL della stanza ({room_tier})")
+    try:
+        out = await asyncio.to_thread(topics_client.set_room_provider, tier, name, provider, who)
+    except topics_client.TopicsClientError as e:
+        raise _gw(e)
+    return out

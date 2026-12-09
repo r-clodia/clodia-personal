@@ -1803,12 +1803,37 @@ def session_provider(chat) -> Optional[str]:
     return (getattr(chat, "_runtime_override", None) or {}).get("provider")
 
 
-def topic_runtime_override(kind: str, tier: str | None) -> dict:
-    """Runtime override per sessioni di topic: provider min-cost idoneo al tier."""
-    provider = agent_effective_provider_for_tier(kind, tier)
+def pinned_provider_usable(kind: str, provider: str | None, tier: str | None) -> bool:
+    """The room's pinned provider (ADR 0002 §5, N4) can serve `kind` now:
+    connected, not paused, SEAL >= tier, and it serves the agent's model."""
+    if not provider:
+        return False
+    try:
+        from ..api.providers import connected_provider_ids, provider_usable_for_tier
+        spec = _kind_spec(kind)
+        per_provider = (getattr(spec, "provider_models", None) or {}) if spec else {}
+        model = per_provider.get(provider) or (getattr(spec, "model", None) if spec else None)
+        return (provider in connected_provider_ids()
+                and provider_usable_for_tier(provider, tier, model, per_provider))
+    except Exception:  # noqa: BLE001 — unknown means unusable for a tier's data
+        return False
+
+
+def topic_runtime_override(kind: str, tier: str | None, pinned: str | None = None) -> dict:
+    """Runtime override per sessioni di topic: il provider fissato sulla stanza
+    se può servire (N4), altrimenti il min-cost idoneo al tier — e allora
+    `fallback_from` nomina il fissato, che il canale annuncia (R7)."""
+    fallback_from = None
+    if pinned and pinned_provider_usable(kind, pinned, tier):
+        provider = pinned
+    else:
+        provider = agent_effective_provider_for_tier(kind, tier)
+        fallback_from = pinned or None
     if not provider:
         raise ProviderNotConnected(kind, f"nessun provider con SEAL >= {tier}")
     override = {"provider": provider, "topic_tier": tier}
+    if fallback_from:
+        override["fallback_from"] = fallback_from
     model = _runtime_model(kind, override)
     if model:
         override["model"] = model

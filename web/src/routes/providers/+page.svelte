@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import RoomSelectionTable from '$lib/components/RoomSelectionTable.svelte';
 	import {
 		ApiError,
 		getProviders,
@@ -347,6 +348,9 @@
 		<button type="button" on:click={load} disabled={loading}>{loading ? 'Loading…' : 'Reload'}</button>
 	</div>
 </header>
+
+<RoomSelectionTable />
+
 
 <!-- The same actions in both views: one snippet, two renderers. -->
 {#snippet actions(p: Provider)}

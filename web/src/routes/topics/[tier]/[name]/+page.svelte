@@ -22,6 +22,7 @@
 	import TopicIndexToggle from '$lib/components/TopicIndexToggle.svelte';
 	import TopicToolsPanel from '$lib/components/TopicToolsPanel.svelte';
 	import RoomPacksPanel from '$lib/components/RoomPacksPanel.svelte';
+	import RoomProviderPanel from '$lib/components/RoomProviderPanel.svelte';
 	import ConnectPopup from '$lib/components/ConnectPopup.svelte';
 	import MailListsPopup from '$lib/components/MailListsPopup.svelte';
 	import RulesPanel from '$lib/components/RulesPanel.svelte';
@@ -3645,6 +3646,7 @@
 {/snippet}
 {#snippet corpo_tools(principale: boolean)}
 					{#key `${tier}/${name}`}
+						<RoomProviderPanel {tier} {name} canEdit={isOwner || $isAdmin} />
 						<RoomPacksPanel {tier} {name} canEdit={isOwner || $isAdmin} />
 						{#if principale}
 							<TopicToolsPanel {tier} {name} bind:this={toolsPanel}

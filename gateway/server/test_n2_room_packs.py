@@ -63,3 +63,23 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(c.get("/internal/topics/SEAL-1/blog/packs").json()["packs"], ["it-pack"])
                 self.assertEqual(c.post("/internal/topics/SEAL-1/blog/packs",
                                         json={"action": "nope"}).status_code, 400)
+
+
+class RoomProviderTests(unittest.TestCase):
+    """N4: the room's pinned provider is stored in its meta."""
+
+    def test_pin_unpin_and_refuse(self):
+        with tempfile.TemporaryDirectory() as d:
+            svc = TopicService(LocalFsStorage(Path(d)))
+            svc.new("SEAL-2", "room")
+            self.assertTrue(svc.set_room_provider("SEAL-2", "room", "aws-region-eu")["changed"])
+            self.assertEqual(svc.open("SEAL-2", "room")["meta"]["provider"], "aws-region-eu")
+            self.assertFalse(svc.set_room_provider("SEAL-2", "room", "aws-region-eu")["changed"])
+            svc.set_room_provider("SEAL-2", "room", None)
+            self.assertNotIn("provider", svc.open("SEAL-2", "room")["meta"])
+            with self.assertRaises(TopicError):
+                svc.set_room_provider("SEAL-2", "room", "../evil")
+
+    def test_an_archive_does_not_pin(self):
+        raw = json.dumps({"title": "x", "provider": "x"}).encode()
+        self.assertNotIn("provider", json.loads(topics_api._snapshot_meta_bytes(raw, "SEAL-1")))
