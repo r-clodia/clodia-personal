@@ -3,6 +3,12 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.30.2 · 2026-12-10
+
+- **Fix: a fresh install shows «Configura il superadmin», not the masterkey login.**
+  - **Cause.** The window opens while the app is still starting its backends, so `/api/admin/state` answered 502 at first. The layout "failed open" on any error and showed the login, which asks for a masterkey a fresh install does not have yet.
+  - **Now.** The layout waits ("Avvio di Clodia Personal…") and retries for up to two minutes. It falls open only when the endpoint is missing (404). A new check, `check-setup-waits-for-backend`, guards this.
+
 ## 0.30.1 · 2026-12-09
 
 - **Fix: the downloaded app no longer shows as "damaged".**
