@@ -43,6 +43,7 @@ def _service() -> TopicService:
         from .topics.room_folder import default_parent
         _svc = TopicService(LocalFsStorage(_ROOT, shared_root=_paths.local_shared()),   # #750
                             rooms_parent=str(default_parent()))                        # N6
+        _svc.drop_legacy_seeds()                                                    # 0.30.3
     return _svc
 
 
@@ -545,7 +546,11 @@ async def create_topic(request: Request):
         meta_in.pop("folder", None)
         folder = (body.get("folder") or "").strip()
         if folder:
-            if not _reader(request):
+            # A person, or the agent-server on a person's behalf (it creates
+            # the room from the UI and has authenticated that person). An
+            # agent's token is neither.
+            payload = getattr(request.state, "auth_payload", None) or {}
+            if not (_reader(request) or payload.get("role") == pki_mint.ROLE_AGENT_SERVER):
                 return JSONResponse({"error": "solo una persona sceglie la cartella della stanza"},
                                     status_code=403)
             meta_in["folder"] = folder
@@ -1800,6 +1805,12 @@ async def export_topics(request: Request):
                     headers={"Content-Disposition": 'attachment; filename="clodia-topics-snapshot.tgz"'})
 
 
+NOT_A_SNAPSHOT_ZIP = (
+    "questo è lo zip dei file di una stanza, non uno snapshot (.tgz): non contiene "
+    "i messaggi. Scompattalo in una cartella e crea la stanza scegliendo quella "
+    "cartella.")
+
+
 async def import_topics(request: Request):
     """Importa i topic da un tar.gz prodotto da export. MERGE non-distruttivo:
     i topic GIÀ presenti (tier/name) vengono saltati, gli altri ripristinati."""
@@ -1807,6 +1818,12 @@ async def import_topics(request: Request):
     if err:
         return err
     body = await request.body()
+    if body[:4] == b"PK\x03\x04":
+        # The «download zip» of a room carries its FILES only, no messages: it
+        # is not a snapshot. A room's files are a folder of this Mac (ADR 0002
+        # §6), so the way in is to unpack it and create the room on it.
+        return JSONResponse({"error": "not_a_snapshot", "detail": NOT_A_SNAPSHOT_ZIP},
+                            status_code=400)
     root = Path(_ROOT)
     root.mkdir(parents=True, exist_ok=True)
     existing = set()

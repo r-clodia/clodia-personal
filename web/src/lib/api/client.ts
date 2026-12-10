@@ -857,9 +857,9 @@ export interface ChannelFile {
 export async function createChannel(
 	input: {
 		name: string; tier: string; title?: string; type?: string; contact_agent?: string;
-		/** Storage dei file del topic: assente/local = default; drive = Google Drive
-		 *  (folder = link/id di una cartella esistente, oppure vuoto per crearne una). */
-		storage_config?: { type: 'drive'; folder?: string; account?: string };
+		/** The room's folder on this Mac (ADR 0002 §6), chosen by the person;
+		 *  absent = the default `~/Clodia/<name>`. An existing folder is fine. */
+		folder?: string;
 	},
 	opts: RequestOptions = {}
 ): Promise<{ tier: string; name: string }> {
@@ -3848,10 +3848,10 @@ export async function setTopicListen(
 /** The FALLBACK order of a room's orchestrator (clodia-platform#667); the
  *  first is the default. Not an allowlist since #695: any AI participant of
  *  the room may be chosen. */
-export const ORCHESTRATOR_SEEDS = ['segretario', 'clodia', 'ophelia'] as const;
+export const ORCHESTRATOR_SEEDS = ['ophelia', 'clodia', 'elia'] as const;
 
 /** POST `/api/topics/{tier}/{name}/orchestrator` — who orchestrates the room
- *  (clodia-platform#667). Owner or admin; `null` = the default (segretario). */
+ *  (clodia-platform#667). Owner or admin; `null` = the default (ophelia). */
 export async function setTopicOrchestrator(
 	tier: string, name: string, orchestrator: string | null, opts: RequestOptions = {}
 ): Promise<{ orchestrator: string | null; previous: string | null; changed: boolean; effective?: string | null }> {

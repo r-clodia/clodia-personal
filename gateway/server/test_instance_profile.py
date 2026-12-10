@@ -93,9 +93,9 @@ class InstanceProfileGatewayTest(unittest.TestCase):
 
     def test_topic_default_participants(self) -> None:
         ip.load(force=True)
-        # Il segretario è partecipante di default dal pack 6.4.0 (verbalizza lo
-        # stato del topic): l'atteso era rimasto a prima di quella decisione.
-        self.assertEqual(ip.topic_default_participants(), ["clodia", "segretario"])
+        # The three built-in agents of Clodia Personal (ADR 0002 §2): no seeds,
+        # no secretary.
+        self.assertEqual(ip.topic_default_participants(), ["ophelia", "clodia", "elia"])
         self._write("topics_defaults: {participants: [clodia, commercialista]}\n")
         self.assertEqual(ip.topic_default_participants(), ["clodia", "commercialista"])
 

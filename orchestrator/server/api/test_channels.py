@@ -62,25 +62,21 @@ class ResponderTests(unittest.TestCase):
 
     def test_state_writer_only_agent_is_not_auto_routed_for_technical_questions(self) -> None:
 
-        """agents-notebook A1: il profilo stretto del segretario — non viene scelto dal router per ciò che non è stato del topic.
-
-        Le due metà dell'asimmetria di A1 vanno verificate insieme, perché è la
-        loro convivenza a essere la regola: NON per rilevanza (il profilo resta
-        stretto), MA come coordinatore dichiarato (R10) — «never chosen by
-        relevance, always available as fallback». Prima di #188 la seconda metà
-        non esisteva e questo caso finiva in silenzio: nessun turno, davanti a
-        una persona che aveva scritto.
-        """
+        """agents-notebook A1: a narrow profile is never chosen by relevance,
+        but the declared coordinator (R10) is always available as fallback.
+        In Clodia Personal the declared order is the built-in agents (ADR 0002
+        §2), so the narrow agent here is Ophelia."""
+        self.agents["ophelia"].routing_mode = "state_writer_only"
         trace: dict = {}
         r = channels._pick_responder(
-            ["owner", "segretario"],
+            ["owner", "ophelia"],
             "P0",
             None,
             "come funziona il boot degli agenti e il routing della piattaforma?",
             trace=trace,
         )
 
-        self.assertEqual(r.name, "segretario")
+        self.assertEqual(r.name, "ophelia")
         self.assertEqual(trace["mode"], "coordinator")
         self.assertNotEqual(trace["mode"], "relevance")
 
@@ -402,20 +398,17 @@ class ResponderTests(unittest.TestCase):
         self.assertEqual(picked.name, "clodia")
         self.assertEqual(trace["mode"], "coordinator")
 
-    def test_segretario_coordinates_when_clodia_is_absent(self) -> None:
+    def test_ophelia_coordinates_when_clodia_is_absent(self) -> None:
 
-        """La ruling dell'11 ago: senza Clodia il coordinatore è `segretario`.
-
-        E lo è *nonostante* `routing_mode: state_writer_only`, che lo esclude
-        dalla gara di rilevanza: il ripiego pesca prima di quel filtro, perché
-        «selezionabile proprio quando nulla ha matchato» è l'inverso esatto di
-        «selezionabile solo per le richieste di stato».
-        """
+        """Without a choice of the room the coordinator is Ophelia (ADR 0002
+        §2), even with `routing_mode: state_writer_only`, which keeps it out of
+        the relevance race: the fallback picks before that filter."""
+        self.agents["ophelia"].routing_mode = "state_writer_only"
         picked, trace = self._fallback(
-            ["owner", "worker", "segretario"],
+            ["owner", "worker", "ophelia"],
             scored=[(self.agents["worker"], 0.10)])
 
-        self.assertEqual(picked.name, "segretario")
+        self.assertEqual(picked.name, "ophelia")
         self.assertEqual(trace["mode"], "coordinator")
 
     def test_no_declared_coordinator_falls_back_to_rank_and_says_so(self) -> None:
@@ -607,10 +600,11 @@ class ResponderTests(unittest.TestCase):
         self.assertNotIn("x", out)
         self.assertNotIn("[…troncato]", out)
 
-    def test_channel_meta_defaults_to_clodia(self) -> None:
+    def test_channel_meta_defaults_to_ophelia(self) -> None:
+        """ADR 0002 §2: Ophelia triages by default, so she is the contact."""
         meta = channels._channel_meta({"title": "Aiuto"}, "owner", "support")
-        self.assertEqual(meta["contact_agent"], "clodia")
-        self.assertEqual(meta["participants"], ["owner", "clodia"])
+        self.assertEqual(meta["contact_agent"], "ophelia")
+        self.assertEqual(meta["participants"], ["owner", "ophelia"])
 
     def test_channel_meta_uses_requested_contact_agent(self) -> None:
         meta = channels._channel_meta(
@@ -622,17 +616,16 @@ class ResponderTests(unittest.TestCase):
         self.assertEqual(meta["participants"], ["owner", "helpdesk"])
         self.assertEqual(meta["type"], "infra")
 
-    def test_topic_intro_is_the_secretary_by_default_and_keeps_clodia(self) -> None:
-        """#667: the secretary leads by default; an eligible Clodia stays."""
-        meta = {"contact_agent": "clodia", "participants": ["owner", "clodia"]}
-        with patch.object(channels, "_provider_seal_ok", return_value=True), \
-                patch.object(channels, "_declares_all_tier", return_value=True):
+    def test_topic_intro_is_ophelia_by_default_and_keeps_clodia(self) -> None:
+        """ADR 0002 §2: Ophelia leads by default; Clodia stays in the room."""
+        meta = {"contact_agent": "ophelia", "participants": ["owner", "ophelia", "clodia"]}
+        with patch.object(channels, "_provider_seal_ok", return_value=True):
             intro = channels._select_topic_intro_agent(meta, "SEAL-2")
 
-        self.assertEqual(intro, "segretario")
-        self.assertEqual(meta["participants"], ["owner", "clodia", "segretario"])
-        self.assertEqual(meta["contact_agent"], "clodia")
-        self.assertEqual(meta["team_bootstrap_agent"], "segretario")
+        self.assertEqual(intro, "ophelia")
+        self.assertEqual(meta["participants"], ["owner", "ophelia", "clodia"])
+        self.assertEqual(meta["contact_agent"], "ophelia")
+        self.assertEqual(meta["team_bootstrap_agent"], "ophelia")
 
     def test_topic_intro_follows_the_room_choice(self) -> None:
         """agents-notebook A4 with #667: Clodia leads when the room chose her
@@ -657,29 +650,30 @@ class ResponderTests(unittest.TestCase):
 
     def test_a_chosen_specialist_routes_unaddressed_messages(self) -> None:
         """#695: the room's choice leads the room, not only the three seeds."""
-        r = channels._pick_responder(["owner", "clodia", "worker", "segretario"], "P0",
+        r = channels._pick_responder(["owner", "clodia", "worker", "ophelia"], "P0",
                                      None, coordinator_only=True, orchestrator="worker")
         self.assertEqual(r.name, "worker")
         # a proxy or a person chosen cannot lead: the fallback order decides
         for chi in ("github-hook", "owner"):
             with self.subTest(chi=chi):
-                r = channels._pick_responder(["owner", "github-hook", "segretario"], "P0",
+                r = channels._pick_responder(["owner", "github-hook", "ophelia"], "P0",
                                              None, coordinator_only=True, orchestrator=chi)
-                self.assertEqual(r.name, "segretario")
+                self.assertEqual(r.name, "ophelia")
 
-    def test_topic_intro_replaces_ineligible_clodia_with_segretario(self) -> None:
-        meta = {"contact_agent": "clodia", "participants": ["owner", "clodia"]}
+    def test_topic_intro_falls_back_to_an_eligible_participant(self) -> None:
+        """Ophelia off the room's provider: the next declared participant
+        introduces the room; nobody is added or removed."""
+        meta = {"contact_agent": "ophelia", "participants": ["owner", "ophelia", "clodia"]}
 
         def provider_ok(spec, _tier):
-            return spec.name == "segretario"
+            return spec.name == "clodia"
 
         with patch.object(channels, "_provider_seal_ok", side_effect=provider_ok):
             intro = channels._select_topic_intro_agent(meta, "SEAL-2")
 
-        self.assertEqual(intro, "segretario")
-        self.assertEqual(meta["contact_agent"], "segretario")
-        self.assertEqual(meta["participants"], ["owner", "segretario"])
-        self.assertEqual(meta["team_bootstrap_agent"], "segretario")
+        self.assertEqual(intro, "clodia")
+        self.assertEqual(meta["participants"], ["owner", "ophelia", "clodia"])
+        self.assertEqual(meta["team_bootstrap_agent"], "clodia")
 
     def test_topic_intro_refuses_undeclared_all_tier_fallback(self) -> None:
         meta = {"contact_agent": "clodia", "participants": ["owner", "clodia"]}
@@ -709,14 +703,14 @@ class ResponderTests(unittest.TestCase):
         self.assertEqual(meta["participants"], ["owner", "clodia"])
         self.assertNotIn("team_bootstrap_agent", meta)
 
-    def test_topic_intro_adds_segretario_without_dropping_custom_contact(self) -> None:
-        meta = {"contact_agent": "worker", "participants": ["owner", "worker"]}
+    def test_topic_intro_keeps_a_custom_contact(self) -> None:
+        meta = {"contact_agent": "worker", "participants": ["owner", "worker", "ophelia"]}
         with patch.object(channels, "_provider_seal_ok", return_value=True):
             intro = channels._select_topic_intro_agent(meta, "SEAL-1")
 
-        self.assertEqual(intro, "segretario")
+        self.assertEqual(intro, "ophelia")
         self.assertEqual(meta["contact_agent"], "worker")
-        self.assertEqual(meta["participants"], ["owner", "worker", "segretario"])
+        self.assertEqual(meta["participants"], ["owner", "worker", "ophelia"])
 
     def test_team_bootstrap_is_consumed_by_first_human_message(self) -> None:
         welcome = {
@@ -734,15 +728,15 @@ class ResponderTests(unittest.TestCase):
         self.assertEqual(pending.name, "segretario")
         self.assertIsNone(consumed)
 
-    def test_channel_create_posts_welcome_as_segretario_fallback(self) -> None:
+    def test_channel_create_posts_welcome_as_ophelia(self) -> None:
         request = SimpleNamespace(json=AsyncMock(return_value={
             "name": "bando", "tier": "SEAL-2",
         }))
 
         def provider_ok(spec, _tier):
-            return spec.name == "segretario"
+            return spec.name == "ophelia"
 
-        def create(_tier, _name, meta):
+        def create(_tier, _name, meta, folder=None):
             return dict(meta)
 
         with (
@@ -751,16 +745,34 @@ class ResponderTests(unittest.TestCase):
             patch.object(channels.topics_client, "create_topic", side_effect=create),
             patch.object(channels.topics_client, "post_message") as post,
             patch("server.api.topic_playbooks.welcome_message",
-                  return_value="Benvenuto\n<!-- team-bootstrap=segretario -->"),
+                  return_value="Benvenuto\n<!-- team-bootstrap=ophelia -->"),
         ):
             result = asyncio.run(channels.channel_create(request))
 
-        self.assertEqual(result["meta"]["contact_agent"], "segretario")
-        self.assertEqual(result["meta"]["participants"], ["owner", "segretario"])
+        self.assertEqual(result["meta"]["contact_agent"], "ophelia")
+        self.assertEqual(result["meta"]["participants"], ["owner", "ophelia"])
         post.assert_called_once_with(
-            "SEAL-2", "bando", "segretario",
-            "Benvenuto\n<!-- team-bootstrap=segretario -->", kind="ai",
+            "SEAL-2", "bando", "ophelia",
+            "Benvenuto\n<!-- team-bootstrap=ophelia -->", kind="ai",
         )
+
+    def test_channel_create_passes_the_folder_the_person_chose(self) -> None:
+        """ADR 0002 §6: the room's folder typed in the dialog reaches the
+        gateway, which resolves it; absent = the default ~/Clodia/<name>."""
+        seen = {}
+
+        def create(_tier, _name, meta, folder=None):
+            seen["folder"] = folder
+            return dict(meta)
+
+        for body, expected in (({"name": "a", "tier": "SEAL-1", "folder": " ~/Blog "}, "~/Blog"),
+                               ({"name": "b", "tier": "SEAL-1"}, None)):
+            with self.subTest(body=body), (
+                patch.object(channels, "_principal_from_request", return_value="owner")), (
+                patch.object(channels.topics_client, "create_topic", side_effect=create)), (
+                patch.object(channels.topics_client, "post_message")):
+                asyncio.run(channels.channel_create(SimpleNamespace(json=AsyncMock(return_value=body))))
+                self.assertEqual(seen["folder"], expected)
 
     def test_ambiguous_routing_posts_router_choice_dialog(self) -> None:
 

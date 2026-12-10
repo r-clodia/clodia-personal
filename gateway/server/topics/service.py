@@ -193,7 +193,7 @@ def _unescape_leaked_json_string(text: str) -> str:
 #: The FALLBACK order of the room's orchestrator (#667), as in the
 #: agent-server's `coordinator.DECLARED`: who leads a room that chose nobody.
 #: Not an allowlist since #695 — any AI participant may be chosen.
-ORCHESTRATOR_SEEDS = ("segretario", "clodia", "ophelia")
+ORCHESTRATOR_SEEDS = ("ophelia", "clodia", "elia")
 
 #: A participant name as the gateway stores it.
 _ORCH_NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -3412,6 +3412,47 @@ class TopicService:
             taken.add(code)
             assigned += 1
         return assigned
+
+    #: Seeds of the old app that Clodia Personal does not have (ADR 0002 §2).
+    LEGACY_SEEDS = ("segretario",)
+
+    def drop_legacy_seeds(self) -> int:
+        """Rooms created before 0.30.3 seated `segretario`, a seed this app
+        does not have: it showed in the room and could never answer. Replace
+        it with the three built-in agents. Idempotent; returns the rooms fixed."""
+        fixed = 0
+        for tr in VALID_TIER:
+            try:
+                entries = self.s.list(tr)
+            except Exception:  # noqa: BLE001 — a tier never written
+                continue
+            for e in entries:
+                if e.kind != "dir":
+                    continue
+                try:
+                    meta, ver = self._read_meta(tr, e.name)
+                except (TopicError, ValueError):
+                    continue
+                parts = list(meta.get("participants") or [])
+                legacy = [p for p in parts if p in self.LEGACY_SEEDS]
+                stale = {k for k in ("contact_agent", "orchestrator", "team_bootstrap_agent")
+                         if meta.get(k) in self.LEGACY_SEEDS}
+                if not legacy and not stale:
+                    continue
+                keep = [p for p in parts if p not in self.LEGACY_SEEDS]
+                meta["participants"] = list(dict.fromkeys(keep + list(ORCHESTRATOR_SEEDS)))
+                if "contact_agent" in stale:
+                    meta["contact_agent"] = ORCHESTRATOR_SEEDS[0]
+                for k in stale - {"contact_agent"}:
+                    meta.pop(k, None)
+                try:
+                    self._write_meta(tr, e.name, meta, ver)
+                    fixed += 1
+                except Exception as exc:  # noqa: BLE001 — retried at next start
+                    LOG.warning("drop_legacy_seeds %s/%s: %s", tr, e.name, exc)
+        if fixed:
+            LOG.info("drop_legacy_seeds: %d stanze senza più il segretario", fixed)
+        return fixed
 
     def list(self, tier: str | None = None, include_archived: bool = False) -> list[dict]:
         """Elenco topic con riga sintetica. In P1 legge i meta dallo storage."""

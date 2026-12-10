@@ -118,7 +118,21 @@ class CreateApiTests(unittest.TestCase):
                   patch.object(topics_api, "_invalidate_list_cache", lambda: None)):
             p.start()
             self.addCleanup(p.stop)
-        self.client = TestClient(Starlette(routes=topics_api.routes))
+        self.state_payload = {}
+        test = self
+
+        class _State:
+            def __init__(self, app):
+                self.app = app
+
+            async def __call__(self, scope, receive, send):
+                if scope["type"] == "http":
+                    scope.setdefault("state", {})["auth_payload"] = test.state_payload
+                await self.app(scope, receive, send)
+
+        app = Starlette(routes=topics_api.routes)
+        app.add_middleware(_State)
+        self.client = TestClient(app)
 
     def test_an_agent_cannot_name_a_folder(self):
         evil = self.root / "secrets"
@@ -136,6 +150,21 @@ class CreateApiTests(unittest.TestCase):
         mine.mkdir()
         r = self.client.post("/internal/topics", json={"name": "c", "folder": str(mine)})
         self.assertEqual(r.json()["meta"]["folder"], str(mine.resolve()))
+
+
+    def test_the_agent_server_passes_the_persons_choice(self):
+        """The UI creates a room through the agent-server, which has
+        authenticated the person: its signed role may carry the folder."""
+        from .. import pki_mint
+        self.state_payload = {"role": pki_mint.ROLE_AGENT_SERVER}
+        mine = self.root / "Blog"
+        mine.mkdir()
+        r = self.client.post("/internal/topics", json={"name": "d", "folder": str(mine)})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["meta"]["folder"], str(mine.resolve()))
+        self.state_payload = {"agent": "clodia", "execution_id": "e1"}
+        r = self.client.post("/internal/topics", json={"name": "e", "folder": str(mine)})
+        self.assertEqual(r.status_code, 403)
 
 
 class ImportTests(unittest.TestCase):

@@ -46,7 +46,7 @@ class SecretaryCoordinatesAboveClodiaSTierTests(unittest.TestCase):
         self.agents = {
             "clodia": _a("clodia"),
             "worker": _a("worker"),
-            "segretario": _a("segretario", routing_mode="state_writer_only",
+            "ophelia": _a("ophelia", routing_mode="state_writer_only",
                              all_tier=True),
         }
         self._orig_get = channels.registry.get_by_name
@@ -64,12 +64,12 @@ class SecretaryCoordinatesAboveClodiaSTierTests(unittest.TestCase):
     def test_the_secretary_takes_the_coordination_turn(self) -> None:
         trace: dict = {}
         picked = channels._pick_responder(
-            ["owner", "worker", "clodia", "segretario"], "SEAL-3", None,
+            ["owner", "worker", "clodia", "ophelia"], "SEAL-3", None,
             trace=trace, coordinator_only=True)
 
-        self.assertEqual("segretario", picked.name)
+        self.assertEqual("ophelia", picked.name)
         self.assertEqual("coordinator", trace["mode"])
-        self.assertIn("segretario", trace["reason"])
+        self.assertIn("ophelia", trace["reason"])
 
     def test_state_writer_only_does_not_hide_it_from_the_fallback(self) -> None:
         """Il filtro di rilevanza e il ripiego guardano due liste diverse.
@@ -80,16 +80,16 @@ class SecretaryCoordinatesAboveClodiaSTierTests(unittest.TestCase):
         nessun modo di scattare, e la stanza cadrebbe sul rango.
         """
         self.assertFalse(
-            channels._auto_routing_allowed(self.agents["segretario"],
+            channels._auto_routing_allowed(self.agents["ophelia"],
                                            "che ne pensi del provider?"),
             "il segretario è tornato selezionabile per rilevanza: questo test "
             "non misura più il ripiego")
         trace: dict = {}
         picked = channels._pick_responder(
-            ["owner", "worker", "segretario"], "SEAL-3", None,
+            ["owner", "worker", "ophelia"], "SEAL-3", None,
             trace=trace, coordinator_only=True)
 
-        self.assertEqual("segretario", picked.name)
+        self.assertEqual("ophelia", picked.name)
         self.assertEqual("coordinator", trace["mode"])
 
 
@@ -103,12 +103,12 @@ class BootstrapDoesNotTransferTests(unittest.TestCase):
     chi non ha visto nascere la richiesta.
     """
 
-    WELCOME = {"kind": "ai", "author": "segretario",
-               "text": "Di cosa tratta?\n<!-- team-bootstrap=segretario -->"}
+    WELCOME = {"kind": "ai", "author": "ophelia",
+               "text": "Di cosa tratta?\n<!-- team-bootstrap=ophelia -->"}
 
     def setUp(self) -> None:
         self.agents = {"clodia": _a("clodia"),
-                       "segretario": _a("segretario", all_tier=True)}
+                       "ophelia": _a("ophelia", all_tier=True)}
         self._orig_get = channels.registry.get_by_name
         self._orig_ok = channels._provider_seal_ok
         channels.registry.get_by_name = self.agents.get
@@ -120,12 +120,12 @@ class BootstrapDoesNotTransferTests(unittest.TestCase):
     def _pending(self, eligible):
         channels._provider_seal_ok = lambda s, tier: s.name in eligible
         return channels._pending_team_bootstrap(
-            [self.WELCOME], ["owner", "clodia", "segretario"], "SEAL-3")
+            [self.WELCOME], ["owner", "clodia", "ophelia"], "SEAL-3")
 
     def test_it_holds_while_the_named_agent_still_fits_the_tier(self) -> None:
-        pending = self._pending({"clodia", "segretario"})
+        pending = self._pending({"clodia", "ophelia"})
         self.assertIsNotNone(pending)
-        self.assertEqual("segretario", pending.name)
+        self.assertEqual("ophelia", pending.name)
 
     def test_a_raised_tier_drops_it_instead_of_handing_it_to_clodia(self) -> None:
         # Clodia è partecipante E idonea: se la scelta si riaprisse, sarebbe lei.

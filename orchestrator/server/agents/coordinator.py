@@ -46,9 +46,10 @@ LOG = logging.getLogger("agent-server.agents.coordinator")
 #: one click in the participants list), and since #695 (owner, 17 Nov 2026) the
 #: choice may be ANY AI participant, not only these three. This order only
 #: decides when the choice is absent or cannot serve (not a participant, not an
-#: AI agent, not eligible at the room's tier). The default is the secretary
-#: everywhere; before #667 it was «clodia if present» (ruling of 11 Aug 2026).
-DECLARED: tuple[str, ...] = ("segretario", "clodia", "ophelia")
+#: AI agent, not eligible at the room's tier). Clodia Personal has three
+#: built-in agents and no seeds (ADR 0002 §2): ophelia triages by default,
+#: then clodia (large) and elia (small).
+DECLARED: tuple[str, ...] = ("ophelia", "clodia", "elia")
 
 #: The meta key holding the room's choice.
 META_KEY = "orchestrator"

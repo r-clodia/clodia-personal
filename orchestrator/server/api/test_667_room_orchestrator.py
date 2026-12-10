@@ -58,12 +58,12 @@ class RouteTests(unittest.TestCase):
              patch.object(topics, "_orchestrator_problem", return_value=""), \
              patch.object(topics.topics_client, "async_set_orchestrator",
                           new=AsyncMock(side_effect=ValueError("non è partecipante"))):
-            r = _app().post(_URL, json={"orchestrator": "ophelia"})
+            r = _app().post(_URL, json={"orchestrator": "elia"})
         self.assertEqual(400, r.status_code)
 
 
 class EffectiveTests(unittest.TestCase):
-    def _eff(self, meta, eligible=("segretario", "clodia", "ophelia", "worker")):
+    def _eff(self, meta, eligible=("ophelia", "clodia", "elia", "worker")):
         def spec(n):
             return type("S", (), {"name": n, "type": "bot"})() if n in eligible else None
         with patch.object(channels.registry, "get_by_name", side_effect=spec), \
@@ -71,16 +71,16 @@ class EffectiveTests(unittest.TestCase):
             return channels.orchestratore_da_meta(meta, "SEAL-1")
 
     def test_default_is_the_secretary(self) -> None:
-        self.assertEqual("segretario", self._eff(
-            {"participants": ["clodia", "segretario", "worker"]}))
+        self.assertEqual("ophelia", self._eff(
+            {"participants": ["clodia", "ophelia", "worker"]}))
 
     def test_the_room_choice(self) -> None:
-        self.assertEqual("ophelia", self._eff(
-            {"participants": ["clodia", "segretario", "ophelia"], "orchestrator": "ophelia"}))
+        self.assertEqual("elia", self._eff(
+            {"participants": ["clodia", "ophelia", "elia"], "orchestrator": "elia"}))
 
     def test_a_choice_that_left_falls_back(self) -> None:
-        self.assertEqual("segretario", self._eff(
-            {"participants": ["segretario", "worker"], "orchestrator": "clodia"}))
+        self.assertEqual("ophelia", self._eff(
+            {"participants": ["ophelia", "worker"], "orchestrator": "clodia"}))
 
     def test_without_the_secretary_clodia_leads(self) -> None:
         self.assertEqual("clodia", self._eff({"participants": ["clodia", "worker"]}))
@@ -93,7 +93,7 @@ class EffectiveTests(unittest.TestCase):
 
     def test_a_specialist_chosen_leads(self) -> None:
         self.assertEqual("worker", self._eff(
-            {"participants": ["segretario", "clodia", "worker"], "orchestrator": "worker"}))
+            {"participants": ["ophelia", "clodia", "worker"], "orchestrator": "worker"}))
 
     def test_a_person_chosen_falls_back(self) -> None:
         def spec(n):
@@ -101,13 +101,13 @@ class EffectiveTests(unittest.TestCase):
             return type("S", (), {"name": n, "type": t})()
         with patch.object(channels.registry, "get_by_name", side_effect=spec), \
                 patch.object(channels, "_provider_seal_ok", return_value=True):
-            self.assertEqual("segretario", channels.orchestratore_da_meta(
-                {"participants": ["segretario", "davide"], "orchestrator": "davide"},
+            self.assertEqual("ophelia", channels.orchestratore_da_meta(
+                {"participants": ["ophelia", "davide"], "orchestrator": "davide"},
                 "SEAL-1"))
 
     def test_a_removed_choice_goes_back_to_the_fallback_order(self) -> None:
-        self.assertEqual("segretario", self._eff(
-            {"participants": ["clodia", "segretario", "worker"]}))
+        self.assertEqual("ophelia", self._eff(
+            {"participants": ["clodia", "ophelia", "worker"]}))
         self.assertEqual("clodia", self._eff({"participants": ["clodia", "worker"]}))
 
 
@@ -154,7 +154,7 @@ class ChoiceCheckTests(unittest.TestCase):
                                                          "changed": True})), \
                 patch.object(topics.topics_client, "async_open_topic",
                              new=AsyncMock(return_value={"meta": {}})), \
-                patch.object(channels, "orchestratore_da_meta", return_value="segretario"), \
+                patch.object(channels, "orchestratore_da_meta", return_value="ophelia"), \
                 patch.object(topics.topics_client, "async_post_message", new=AsyncMock()):
             r = _app().post(_URL, json={"orchestrator": None})
         self.assertEqual(200, r.status_code)

@@ -3045,7 +3045,7 @@ def _channel_meta(body: dict, principal: str, name: str, tier: str | None = None
     # nelle edizioni verticali il referente delle pratiche è l'agente di
     # dominio (es. commercialista), non clodia (feedback Davide 7 lug).
     from .. import instance_profile
-    _edition_ca = (instance_profile.load().topics_defaults or {}).get("contact_agent") or "clodia"
+    _edition_ca = (instance_profile.load().topics_defaults or {}).get("contact_agent") or coordinator_mod.DECLARED[0]
     contact_agent = (body.get("contact_agent") or _edition_ca).strip().lower()
     # Terzo ingresso dell'appartenenza, e il meno evidente: qui il contact agent
     # si SEDEVA senza che nessuno guardasse il tier (clodia-platform#190). Chi
@@ -3070,82 +3070,39 @@ def _channel_meta(body: dict, principal: str, name: str, tier: str | None = None
         "participants": list(dict.fromkeys(seduti)),
         "contact_agent": contact_agent,
     }
-    # Storage backend dei FILE (scelto in UI): local (default) o drive.
-    # Il gateway (service.new) lo materializza: drive → lega/crea la cartella.
-    sc = body.get("storage_config")
-    if isinstance(sc, dict) and sc.get("type") == "drive":
-        meta["storage_config"] = {"type": "drive",
-                                  "folder": (sc.get("folder") or "").strip() or None,
-                                  "account": sc.get("account")}
+    # The room's files are a folder of this Mac (ADR 0002 §6), passed apart
+    # (`channel_create`): no other storage backend is chosen at creation.
     return meta
 
 
 def _select_topic_intro_agent(meta: dict, tier: str) -> str:
     """Choose the agent that introduces a new topic.
 
-    Clodia keeps precedence only when she is both present and able to use a
-    provider suitable for the topic. Segretario is the narrow fallback. A
-    custom edition contact remains a participant; only an unavailable default
-    Clodia is replaced entirely.
-
-    È lo stesso ordine di precedenza del ripiego del router — A4 lo chiama «il
-    ruolo di coordinatore spezzato in due momenti»: al bootstrap si chiedono gli
-    obiettivi e si sceglie la squadra, dopo si coordina. Un momento solo era
-    scritto qui a mano, per nome; ora l'ordine viene da `coordinator.DECLARED`,
-    così cambiarlo in un punto non lascia l'altro indietro. Le CONDIZIONI restano
-    diverse e restano qui, perché lo sono davvero: Clodia introduce solo la
-    stanza di cui è già partecipante, mentre `segretario` in quella stanza ci
-    entra — e per entrarci ovunque deve dichiarare `all_tier`.
+    Clodia Personal has three built-in agents and no seeds (ADR 0002 §2): the
+    room's choice wins when it can serve, else the `coordinator.DECLARED`
+    order (ophelia, clodia, elia), always among the room's participants and on
+    a provider suitable for its tier. Same order as the router's fallback, so
+    changing it in one place does not leave the other behind.
     """
     participants = list(meta.get("participants") or [])
 
     def _intro_candidate(nome: str):
         spec = registry.get_by_name(nome)
-        if not spec or not _provider_seal_ok(spec, tier):
-            return None
-        if nome not in coordinator_mod.DECLARED and getattr(spec, "type", None) != "bot":
-            return None
-        # Clodia and Ophelia introduce only a room they are already in; the
-        # secretary enters every room (#667: it is the default orchestrator).
-        if nome != "segretario" and nome not in participants:
-            return None
-        if nome == "segretario" and not _declares_all_tier(spec):
+        if not spec or nome not in participants or not _provider_seal_ok(spec, tier):
             return None
         return spec
 
-    # #695: the room's choice may be any AI participant, not only the
-    # DECLARED fallback seeds: it is a candidate too (on the participant rule).
     scelta = coordinator_mod.room_choice(meta)
     nomi = list(coordinator_mod.DECLARED) + (
         [scelta] if scelta and scelta not in coordinator_mod.DECLARED else [])
     idonei = [s for s in (_intro_candidate(n) for n in nomi) if s is not None]
     scelto, _reason = coordinator_mod.pick(idonei, scelta)
-    if scelto is not None and scelto.name != "segretario":
+    if scelto is not None:
         meta["team_bootstrap_agent"] = scelto.name
         return scelto.name
-
-    segretario = registry.get_by_name("segretario")
-    if scelto is not None and scelto.name == "segretario":
-        # An unavailable default Clodia is replaced entirely; an available one
-        # stays in the room (#667: the secretary leads by default, Clodia is
-        # still a participant).
-        if meta.get("contact_agent") == "clodia" and _intro_candidate("clodia") is None:
-            participants = [p for p in participants if p != "clodia"]
-            meta["contact_agent"] = "segretario"
-        if "segretario" not in participants:
-            participants.append("segretario")
-        meta["participants"] = participants
-        meta["team_bootstrap_agent"] = "segretario"
-        return "segretario"
-
-    if segretario and not _declares_all_tier(segretario):
-        LOG.error("segretario non dichiara all_tier: impossibile usarlo come "
-                  "coordinatore fallback per topic %s", tier)
-    elif segretario:
-        LOG.error("segretario dichiara all_tier ma il provider effettivo non "
-                  "copre il topic %s", tier)
-
-    return str(meta.get("contact_agent") or "clodia")
+    LOG.error("nessun agente idoneo a presentare il topic %s fra %s", tier,
+              ", ".join(participants) or "nessuno")
+    return str(meta.get("contact_agent") or coordinator_mod.DECLARED[0])
 
 
 _TEAM_BOOTSTRAP_RE = re.compile(
@@ -5869,7 +5826,10 @@ async def channel_create(request: Request) -> dict:
     meta = _channel_meta(body, principal, name, tier)
     intro_agent = _select_topic_intro_agent(meta, tier)
     try:
-        created = await topics_client.async_create_topic(tier, name, meta)
+        # The folder the person typed (ADR 0002 §6); the gateway resolves it
+        # and refuses `/` and the home itself. Empty = `~/Clodia/<name>`.
+        folder = str(body.get("folder") or "").strip() or None
+        created = await topics_client.async_create_topic(tier, name, meta, folder=folder)
     except topics_client.TopicsClientError as e:
         raise HTTPException(502, f"creazione canale fallita: {str(e)[:160]}")
     # Benvenuto con action pills (playbook dei pack, per tipo, filtrate sulle

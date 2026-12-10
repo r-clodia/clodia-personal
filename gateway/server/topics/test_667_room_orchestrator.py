@@ -45,7 +45,7 @@ class RoomOrchestratorTests(unittest.TestCase):
 
     def test_a_seed_not_in_the_room_is_refused(self):
         with self.assertRaises(TopicError):
-            self.svc.set_orchestrator("SEAL-1", "acme", "ophelia")
+            self.svc.set_orchestrator("SEAL-1", "acme", "avvocato")
 
 
 if __name__ == "__main__":

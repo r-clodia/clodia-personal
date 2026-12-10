@@ -23,6 +23,18 @@ use std::time::{Duration, Instant};
 
 /// Request bodies above this get 413 (the ingress allowed 100 MB).
 pub const MAX_BODY: u64 = 100 * 1024 * 1024;
+/// A topics snapshot can weigh hundreds of MB (a room with years of files):
+/// its import alone gets a larger limit. The body is streamed, not buffered.
+pub const MAX_IMPORT_BODY: u64 = 4 * 1024 * 1024 * 1024;
+
+/// The body limit of a request path.
+pub fn max_body_for(path: &str) -> u64 {
+    if path == "/api/topics/import" {
+        MAX_IMPORT_BODY
+    } else {
+        MAX_BODY
+    }
+}
 /// The cookie set by the launch handshake.
 pub const LAUNCH_COOKIE: &str = "clodia_launch";
 
@@ -249,10 +261,11 @@ async fn proxy(
         .get(header::CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse::<u64>().ok());
-    if declared.map(|n| n > MAX_BODY).unwrap_or(false) {
+    let path = path_override.unwrap_or(parts.uri.path());
+    let max_body = max_body_for(path);
+    if declared.map(|n| n > max_body).unwrap_or(false) {
         return json(StatusCode::PAYLOAD_TOO_LARGE, r#"{"error":"payload_too_large"}"#);
     }
-    let path = path_override.unwrap_or(parts.uri.path());
     let pq = match parts.uri.query() {
         Some(q) => format!("{path}?{q}"),
         None => path.to_string(),
@@ -294,7 +307,7 @@ async fn proxy(
     }
 
     // Streamed both ways; a chunked body above the limit fails mid-stream.
-    let limited = Limited::new(body, MAX_BODY as usize);
+    let limited = Limited::new(body, max_body as usize);
     let body = Body::new(limited.map_err(|e| std::io::Error::other(e.to_string())));
     let mut out = Request::builder().method(parts.method).uri(uri).version(axum::http::Version::HTTP_11);
     *out.headers_mut().unwrap() = headers;
@@ -318,6 +331,14 @@ async fn proxy(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_topics_import_gets_the_large_body_limit() {
+        assert_eq!(max_body_for("/api/topics/import"), MAX_IMPORT_BODY);
+        assert_eq!(max_body_for("/api/topics/import/x"), MAX_BODY);
+        assert_eq!(max_body_for("/clodia/channels"), MAX_BODY);
+        assert!(MAX_IMPORT_BODY > 400 * 1024 * 1024);
+    }
 
     #[test]
     fn cookies() {

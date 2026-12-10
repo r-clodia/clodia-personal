@@ -67,6 +67,7 @@
 		editTopicEgressScope,
 		getTopicEgressScope,
 		setTopicOrchestrator,
+		ORCHESTRATOR_SEEDS,
 		API_BASE_URL,
 		setTopicStatus,
 		setTopicGoal,
@@ -1658,7 +1659,7 @@
 	);
 
 	// ── Who orchestrates the room (clodia-platform#667, #695) ───────────────
-	// One per room, Segretario by default; the owner moves it to ANY AI agent
+	// One per room, Ophelia by default (ADR 0002 §2); the owner moves it to ANY AI agent
 	// of the room with one click (#695: not only Clodia or Ophelia). People
 	// and proxies do not orchestrate. The server answers with the effective
 	// one (a choice that cannot serve, e.g. past its tier, falls back).
@@ -1670,7 +1671,7 @@
 		if (orchBusy || p === orchestratore) return;
 		orchBusy = true;
 		try {
-			await setTopicOrchestrator(tier, name, p === 'segretario' ? null : p);
+			await setTopicOrchestrator(tier, name, p === ORCHESTRATOR_SEEDS[0] ? null : p);
 			await refreshInfo();
 		} catch (e) {
 			toastError('Orchestratore non cambiato', e instanceof ApiError || e instanceof Error ? e.message : String(e));

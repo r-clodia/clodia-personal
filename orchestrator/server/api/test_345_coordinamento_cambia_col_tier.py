@@ -36,9 +36,9 @@ from . import channels
 
 TIER = "SEAL-1"
 STANZA = "software-house"
-PARTECIPANTI = ["davide", "clodia", "segretario", "avvocato"]
+PARTECIPANTI = ["davide", "clodia", "ophelia", "avvocato"]
 
-_MAX = {"clodia": 2, "segretario": 4, "avvocato": 2}
+_MAX = {"clodia": 2, "ophelia": 4, "avvocato": 2}
 
 
 class _Spec:
@@ -115,11 +115,11 @@ class CambioCoordinatoreTests(unittest.TestCase):
         self.assertEqual(len(self.stanza.messaggi), 1, self.stanza.messaggi)
         testo = self.stanza.messaggi[0]
         self.assertIn("clodia", testo)
-        self.assertIn("segretario", testo)
+        self.assertIn("ophelia", testo)
         self.assertIn("SEAL-4", testo)
         self.assertEqual(
             [(a, t) for a, t, _p in self.stanza.eventi],
-            [("segretario", "coordinator_changed")],
+            [("ophelia", "coordinator_changed")],
         )
 
     def test_i_turni_successivi_non_lo_ripetono(self) -> None:
@@ -188,14 +188,14 @@ class ChiamataDaiDueDispatcherTests(unittest.TestCase):
 
     def test_start_turn_annuncia_prima_di_avviare_il_turno(self) -> None:
         avviato = _esegui(channels._start_turn(
-            TIER, STANZA, "SEAL-4", _Spec("segretario"), "davide", "ciao", "direct"))
+            TIER, STANZA, "SEAL-4", _Spec("ophelia"), "davide", "ciao", "direct"))
         self.assertFalse(avviato)
         self.assertEqual([v[:3] for v in self.viste], [(TIER, STANZA, "SEAL-4")])
 
     def test_run_topic_turn_annuncia_e_passa_i_partecipanti_che_ha_gia(self) -> None:
         meta = {"tier": "SEAL-4", "participants": PARTECIPANTI}
         responder, reply = _esegui(channels.run_topic_turn(
-            TIER, STANZA, meta, trigger_text="ciao", responder_hint="segretario"))
+            TIER, STANZA, meta, trigger_text="ciao", responder_hint="ophelia"))
         self.assertIsNone(responder)
         self.assertIsNone(reply)
         self.assertEqual(self.viste, [(TIER, STANZA, "SEAL-4", PARTECIPANTI)])

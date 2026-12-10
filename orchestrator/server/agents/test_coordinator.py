@@ -21,25 +21,25 @@ def _a(name, created_at=None) -> AgentSpec:
 
 
 class CoordinatorTests(unittest.TestCase):
-    def test_the_secretary_is_the_default(self) -> None:
-        """#667: without a choice of the room the secretary leads, Clodia too
+    def test_ophelia_is_the_default(self) -> None:
+        """ADR 0002 §2: without a choice of the room Ophelia leads, Clodia too
         being in the room."""
-        spec, reason = coordinator.pick([_a("segretario"), _a("clodia")])
-        self.assertEqual(spec.name, "segretario")
-        self.assertIn("segretario", reason)
+        spec, reason = coordinator.pick([_a("ophelia"), _a("clodia")])
+        self.assertEqual(spec.name, "ophelia")
+        self.assertIn("ophelia", reason)
 
     def test_the_room_choice_wins(self) -> None:
-        for chosen in ("clodia", "ophelia"):
+        for chosen in ("clodia", "elia"):
             spec, reason = coordinator.pick(
-                [_a("segretario"), _a("clodia"), _a("ophelia")], chosen)
+                [_a("ophelia"), _a("clodia"), _a("elia")], chosen)
             self.assertEqual(spec.name, chosen)
             self.assertIn("scelto", reason)
 
     def test_a_choice_that_cannot_serve_falls_back(self) -> None:
-        spec, _reason = coordinator.pick([_a("clodia"), _a("worker")], "segretario")
+        spec, _reason = coordinator.pick([_a("clodia"), _a("worker")], "ophelia")
         self.assertEqual(spec.name, "clodia")
-        spec, _reason = coordinator.pick([_a("segretario")], "ophelia")
-        self.assertEqual(spec.name, "segretario")
+        spec, _reason = coordinator.pick([_a("ophelia")], "elia")
+        self.assertEqual(spec.name, "ophelia")
 
     def test_room_choice_reads_any_well_formed_seed(self) -> None:
         """#695: any AI participant may be chosen; `pick` decides if it serves."""
@@ -49,22 +49,22 @@ class CoordinatorTests(unittest.TestCase):
         self.assertIsNone(coordinator.room_choice({}))
         self.assertIsNone(coordinator.room_choice(None))
 
-    def test_segretario_when_clodia_absent(self) -> None:
-        spec, _reason = coordinator.pick([_a("worker"), _a("segretario")])
-        self.assertEqual(spec.name, "segretario")
+    def test_ophelia_when_clodia_absent(self) -> None:
+        spec, _reason = coordinator.pick([_a("worker"), _a("ophelia")])
+        self.assertEqual(spec.name, "ophelia")
 
     def test_order_of_the_list_does_not_decide(self) -> None:
         """Non è «il primo partecipante»: è la precedenza dichiarata."""
-        spec, _reason = coordinator.pick([_a("clodia"), _a("segretario")])
-        self.assertEqual(spec.name, "segretario")
+        spec, _reason = coordinator.pick([_a("clodia"), _a("ophelia")])
+        self.assertEqual(spec.name, "ophelia")
 
     def test_rank_does_not_decide(self) -> None:
         """Un bot più anziano di entrambi non diventa coordinatore per anzianità."""
         spec, _reason = coordinator.pick([
             _a("worker", created_at="2020-01-01T00:00:00Z"),
-            _a("segretario", created_at="2026-01-01T00:00:00Z"),
+            _a("ophelia", created_at="2026-01-01T00:00:00Z"),
         ])
-        self.assertEqual(spec.name, "segretario")
+        self.assertEqual(spec.name, "ophelia")
 
     def test_none_declared_returns_none_with_a_reason(self) -> None:
         spec, reason = coordinator.pick([_a("worker"), _a("accountant")])
