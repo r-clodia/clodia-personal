@@ -40,9 +40,9 @@
 			{#if $instanceProfile.branding.logo}
 				<img class="brand-img" src={`${_ABU}/profile/logo`} alt="" />
 			{:else}
-				<span class="mark">●</span>
+				<img class="brand-img" src="/favicon-32.png" alt="" />
 			{/if}
-			{$instanceProfile.branding.name || 'Clodia'}
+			{$instanceProfile.branding.name || 'Clodia Personal'}
 		</div>
 		{#if $instanceProfile.branding.legal_name}
 			<p class="legal">{$instanceProfile.branding.legal_name}</p>

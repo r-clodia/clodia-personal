@@ -92,7 +92,7 @@
 
 <div class="screen">
 	<div class="card">
-		<div class="brand"><span class="mark">●</span> Clodia</div>
+		<div class="brand"><img class="mark-img" src="/favicon-32.png" alt="" /> Clodia Personal</div>
 		{#if phase === 'recovery'}
 			<h1>Salva la recovery key</h1>
 			<p class="note">
@@ -135,6 +135,7 @@
 	.card { width: min(460px, 100%); background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 12px; }
 	.brand { font-weight: 800; font-size: 15px; color: var(--fg-muted); }
 	.brand .mark { color: var(--accent); }
+	.brand .mark-img { width: 22px; height: 22px; vertical-align: -5px; margin-right: 4px; }
 	h1 { margin: 2px 0 0; font-size: 22px; }
 	.note { margin: 0; font-size: 12.5px; color: var(--fg-muted); line-height: 1.5; }
 	.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--fg-muted); }

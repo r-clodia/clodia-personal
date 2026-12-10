@@ -64,7 +64,7 @@
 	//
 	// L'aspetto storico resta il DEFAULT — non un'edizione: se nel profilo non
 	// c'è branding, non cambia una virgola.
-	$: brandName = prof.branding.name || 'Clodia';
+	$: brandName = prof.branding.name || 'Clodia Personal';
 	$: brandLogo = prof.branding.logo ? `${API_BASE_URL}/profile/logo` : '';
 	// The brand part of the document title only: the page sets its own, and
 	// `$lib/stores/pageTitle` owns `document.title` (clodia-platform#510).
@@ -184,7 +184,7 @@
 			<img class="brand-logo" src={brandLogo} alt={brandName} />
 			<span class="brand-name">{brandName}</span>
 		{:else}
-			<img class="brand-banner" src={brandBanner($theme)} alt="Clodia Colony" />
+			<img class="brand-banner" src={brandBanner($theme)} alt="Clodia Personal" />
 		{/if}
 		{#if appVersion}
 			<!-- Il tag di piattaforma; nel title la semver del componente che sta

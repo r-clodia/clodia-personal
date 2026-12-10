@@ -13,7 +13,7 @@
 import { derived, writable } from 'svelte/store';
 import { composeTitle } from '$lib/pageTitle';
 
-const _brand = writable('Clodia');
+const _brand = writable('Clodia Personal');
 const _part = writable('');
 const _override = writable<string | null>(null);
 
@@ -23,7 +23,7 @@ export const pageTitle = derived([_part, _brand], ([p, b]) => composeTitle(p, b)
 let _owner = 0;
 
 export function setBrand(name: string | null | undefined): void {
-	_brand.set((name ?? '').trim() || 'Clodia');
+	_brand.set((name ?? '').trim() || 'Clodia Personal');
 }
 
 /** Set this page's part of the title; the returned function clears it,

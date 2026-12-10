@@ -1,6 +1,8 @@
 # Brand assets
 
-`logo-master.png` is the **only** source of the mark. Everything in `static/`
+`logo-master.png` is the **only** source of the mark. In Clodia Personal it is
+drawn by `make-logo.py` (badge "CP" + wordmark), which also writes the macOS
+app icon source (`app/src-tauri/icons/src/icon-1024.png`). Everything in `static/`
 that carries the logo is generated from it:
 
 ```sh

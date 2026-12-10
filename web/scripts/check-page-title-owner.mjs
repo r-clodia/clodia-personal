@@ -10,7 +10,7 @@ const fail = (m) => { console.error('check-page-title-owner: ' + m); process.exi
 
 if (composeTitle('Corso Confindustria', 'Clodia') !== 'Corso Confindustria · Clodia') fail('title is not «part · brand»');
 if (composeTitle('', 'Acme') !== 'Acme') fail('without a part the title is the brand');
-if (composeTitle('  x ', '') !== 'x · Clodia') fail('the brand defaults to Clodia and parts are trimmed');
+if (composeTitle('  x ', '') !== 'x · Clodia Personal') fail('the brand defaults to Clodia Personal and parts are trimmed');
 if (blinkTitle('Acme') !== '● Mention — Acme') fail('the blink frame names the brand');
 
 function walk(dir, out = []) {
