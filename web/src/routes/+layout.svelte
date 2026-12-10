@@ -38,7 +38,7 @@
 	import { AUTH_DISABLED } from '$lib/stores/auth';
 	import { session, validateSession, restoreSession, ensureFreshSession } from '$lib/auth/session';
 	import { initPrefs } from '$lib/stores/prefs';
-	import { getAdminState } from '$lib/api/client';
+	import { getAdminState, ApiError } from '$lib/api/client';
 	import { refreshCapabilities } from '$lib/stores/capabilities';
 	import { noteMessage } from '$lib/stores/unread';
 	import { handleMentionEvent } from '$lib/stores/mentionNotifications';
@@ -57,18 +57,31 @@
 	let bootstrapChecked = false;
 	let instanceInitialized = true;
 
+	// The window opens while the app is still starting its backends: the front
+	// door answers 502/503 (or not at all) until the orchestrator is up. That is
+	// "wait", not "no F1": falling open there showed the login to a fresh
+	// install, which has no masterkey yet. Only a missing endpoint (404) falls
+	// open; anything else is retried for up to two minutes.
+	async function checkInitialized(): Promise<boolean> {
+		const deadline = Date.now() + 120_000;
+		for (;;) {
+			try {
+				return (await getAdminState()).initialized;
+			} catch (e) {
+				if (e instanceof ApiError && e.status === 404) return true;
+				if (Date.now() > deadline) return true;
+				await new Promise((r) => setTimeout(r, 1000));
+			}
+		}
+	}
+
 	// Auth gate (F2a): si entra SOLO con una sessione valida (login PKI). Il
 	// flag PUBLIC_AUTH_DISABLED resta come escape hatch di sviluppo.
 	$: loggedIn = AUTH_DISABLED || !!$session;
 
 	onMount(async () => {
 		initPrefs();
-		try {
-			instanceInitialized = (await getAdminState()).initialized;
-		} catch {
-			// fail-open: backend senza F1 (endpoint assente) → non bloccare.
-			instanceInitialized = true;
-		}
+		instanceInitialized = await checkInitialized();
 		bootstrapChecked = true;
 		// "Ricordami": se il token è scaduto/assente ma la masterkey è salvata,
 		// ri-firma prima di validare → niente re-login a ogni apertura.
@@ -166,7 +179,7 @@
 {#if !bootstrapChecked}
 	<div class="splash">
 		<span class="dot">●</span>
-		<p>Verifica istanza…</p>
+		<p>Avvio di Clodia Personal…</p>
 	</div>
 {:else if !instanceInitialized}
 	<!-- Nessun superadmin: NON si rivela nulla dell'app. Solo il setup iniziale

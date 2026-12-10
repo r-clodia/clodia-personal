@@ -149,7 +149,7 @@
 <div class="login-wrap">
 	<div class="card">
 		<div class="brand">
-			<img src={brandBanner($theme)} alt="Clodia Colony" />
+			<img src={brandBanner($theme)} alt="Clodia Personal" />
 			<span class="brand-tag">v2</span>
 		</div>
 

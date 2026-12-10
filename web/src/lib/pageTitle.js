@@ -11,7 +11,7 @@
  * @returns {string}
  */
 export function composeTitle(part, brand) {
-	const b = (brand ?? '').trim() || 'Clodia';
+	const b = (brand ?? '').trim() || 'Clodia Personal';
 	const p = (part ?? '').trim();
 	return p ? `${p} · ${b}` : b;
 }
@@ -22,5 +22,5 @@ export function composeTitle(part, brand) {
  * @returns {string}
  */
 export function blinkTitle(brand) {
-	return `● Mention — ${(brand ?? '').trim() || 'Clodia'}`;
+	return `● Mention — ${(brand ?? '').trim() || 'Clodia Personal'}`;
 }
