@@ -512,7 +512,7 @@ class ResolveTests(_Base):
 
     def test_access_rules_apply(self):
         with self.assertRaises(PermissionError):
-            self.resolve(agent="ophelia")                     # not a participant
+            self.resolve(agent="avvocato")                    # not a participant
         cat.update("datastore", "assetti-contabili/contabilita:tomato", tier="SEAL-3")
         with self.assertRaises(PermissionError):
             self.resolve()                                    # above the topic's tier

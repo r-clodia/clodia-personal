@@ -3,6 +3,20 @@
 One version for the whole app, in `VERSION`. Every merge to `main` that bumps it creates the tag
 `v<VERSION>` and a GitHub Release with the matching section below.
 
+## 0.30.3 · 2026-12-10
+
+Leftovers of the old app, reported by the owner.
+- **No more «segretario».**
+  - **New rooms.** They seat the three built-in agents: ophelia, clodia and elia. Ophelia is the default contact and orchestrator (ADR 0002 §2), so the fallback order is now ophelia, clodia, elia.
+  - **Existing rooms.** The gateway replaces `segretario` with the three agents at start, idempotently.
+  - **Who introduces a new room.** The room's choice, then that same order, always among its participants. The special secretary branch is gone.
+- **A new room asks for its folder, not "Local (gateway) / Google Drive".**
+  - **The field.** "Cartella dei file" takes a folder of this Mac; an existing one is fine, and empty means `~/Clodia/<nome>` (ADR 0002 §6).
+  - **The path.** The agent-server passes the person's choice to the gateway; an agent's token still cannot name a folder.
+- **Topic import.**
+  - **Size.** The front door accepts snapshots up to 4 GB on `/api/topics/import`; every other request keeps the 100 MB limit, and the body is streamed.
+  - **A files zip is not a snapshot.** A room's «download zip» has no messages: both the UI (before uploading) and the gateway say so, and suggest unpacking it into a folder and creating the room on it.
+
 ## 0.30.2 · 2026-12-10
 
 - **Fix: a fresh install shows «Configura il superadmin», not the masterkey login.**

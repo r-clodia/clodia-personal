@@ -66,6 +66,7 @@ def _topics() -> TopicService:
         from .topics.room_folder import default_parent
         _topic_svc = TopicService(LocalFsStorage(_TOPICS_ROOT, shared_root=_paths.local_shared()),  # #750
                                   rooms_parent=str(default_parent()))                              # N6
+        _topic_svc.drop_legacy_seeds()                                                    # 0.30.3
     return _topic_svc
 
 

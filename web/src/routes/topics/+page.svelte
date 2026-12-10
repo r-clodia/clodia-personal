@@ -183,6 +183,14 @@
 		const f = (e.target as HTMLInputElement).files?.[0];
 		(e.target as HTMLInputElement).value = '';
 		if (!f || importing) return;
+		// A room's «download zip» carries its files only, not a snapshot: say
+		// so before uploading hundreds of MB (the gateway refuses it too).
+		const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+		if (head[0] === 0x50 && head[1] === 0x4b) {
+			toastError('Non è uno snapshot',
+				'Questo è lo zip dei file di una stanza, senza i messaggi. Scompattalo in una cartella e crea la stanza scegliendo quella cartella.');
+			return;
+		}
 		importing = true;
 		try {
 			const r = await importTopicsBundle(f);
@@ -237,8 +245,9 @@
 		: FALLBACK_TYPES) as ReadonlyArray<string | { key: string; label?: string }>)
 		.map((t) => (typeof t === 'string' ? { key: t, label: t } : { key: t.key, label: t.label || t.key }));
 	let nType = 'progetto';
-	let nStorage: 'local' | 'drive' = 'local';
-	let nDriveFolder = ''; // link/id cartella Drive (vuoto = crea nuova)
+	// The room's files are a folder of this Mac (ADR 0002 §6): empty = the
+	// default ~/Clodia/<name>; an existing folder is fine.
+	let nFolder = '';
 	let creating = false;
 	let createErr = '';
 
@@ -247,8 +256,7 @@
 		nTitle = '';
 		nTier = 'SEAL-1';
 		nType = presetType || editionTypes[0]?.key || 'progetto';
-		nStorage = 'local';
-		nDriveFolder = '';
+		nFolder = '';
 		createErr = '';
 		showNew = true;
 	}
@@ -270,9 +278,7 @@
 			await openTopicTabAfter(async () => {
 				const r = await createChannel({
 					name, tier: nTier, title: nTitle.trim() || name, type: nType,
-					...(nStorage === 'drive'
-						? { storage_config: { type: 'drive' as const, folder: nDriveFolder.trim() || undefined } }
-						: {})
+					...(nFolder.trim() ? { folder: nFolder.trim() } : {})
 				});
 				showNew = false;
 				return r;
@@ -535,18 +541,10 @@
 				</label>
 			</div>
 			<div class="nt-row">
-				<label class="nt-field"><span>Storage dei file</span>
-					<select bind:value={nStorage}>
-						<option value="local">Local (gateway)</option>
-						<option value="drive">Google Drive</option>
-					</select>
+				<label class="nt-field"><span>Cartella dei file</span>
+					<input type="text" bind:value={nFolder} placeholder={`~/Clodia/${nName.trim().toLowerCase() || '<nome>'}`} autocomplete="off" spellcheck="false" />
+					<span class="nt-hint">una cartella del Mac, anche esistente; vuoto = ~/Clodia/&lt;nome&gt;</span>
 				</label>
-				{#if nStorage === 'drive'}
-					<label class="nt-field"><span>Cartella Drive</span>
-						<input type="text" bind:value={nDriveFolder} placeholder="link/id cartella — vuoto = creane una nuova" autocomplete="off" />
-						<span class="nt-hint">i file del topic vivranno su Drive (EU → cap SEAL-2)</span>
-					</label>
-				{/if}
 			</div>
 			{#if createErr}<div class="nt-err">{createErr}</div>{/if}
 			<div class="nt-actions">

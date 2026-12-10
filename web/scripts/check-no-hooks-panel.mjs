@@ -65,7 +65,7 @@ const RICHIESTI = {
 	],
 	[NUOVO_TOPIC]: [
 		['createChannel', 'la creazione del topic dal dialog'],
-		['storage_config', "la scelta dello storage, l'altra opzione del dialog"]
+		['nFolder', "la cartella della stanza (ADR 0002 §6), l'altra opzione del dialog"]
 	]
 };
 

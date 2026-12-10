@@ -33,7 +33,7 @@ class _Seed:
 #: La colonia della tabella di accettazione della issue.
 _SEEDS = {
     "clodia": _Seed("clodia"),
-    "segretario": _Seed("segretario", staff=True, deputy=True),
+    "ophelia": _Seed("ophelia", staff=True, deputy=True),
     "messaggero": _Seed("messaggero", staff=True),
     "sysadmin": _Seed("sysadmin", staff=True),
     "avvocato": _Seed("avvocato"),
@@ -52,14 +52,14 @@ def _righe(participants, manager, owner="davide", meta=None):
 class AccettazioneTests(unittest.TestCase):
     """La tabella della issue, alla lettera."""
 
-    PIENA = ["clodia", "segretario", "messaggero", "sysadmin", "avvocato"]
+    PIENA = ["clodia", "ophelia", "messaggero", "sysadmin", "avvocato"]
 
     def test_stanza_con_clodia(self) -> None:
         r = _righe(self.PIENA, manager="clodia")
         self.assertEqual(r["davide"]["display_role"], OWNER)
         self.assertEqual(r["clodia"]["display_role"], MANAGER)
-        self.assertEqual(r["segretario"]["display_role"], STAFF)
-        self.assertEqual(r["segretario"]["marks"], ["staff", "deputy"])
+        self.assertEqual(r["ophelia"]["display_role"], STAFF)
+        self.assertEqual(r["ophelia"]["marks"], ["staff", "deputy"])
         self.assertEqual(r["messaggero"]["display_role"], STAFF)
         self.assertEqual(r["messaggero"]["marks"], ["staff"])
         self.assertEqual(r["sysadmin"]["marks"], ["staff"])
@@ -69,21 +69,21 @@ class AccettazioneTests(unittest.TestCase):
     def test_stanza_senza_clodia_il_vice_conduce(self) -> None:
         """«staff · deputy · acting manager», e nessun altro manager."""
         senza = [p for p in self.PIENA if p != "clodia"]
-        r = _righe(senza, manager="segretario")
-        self.assertEqual(r["segretario"]["display_role"], MANAGER)
-        self.assertEqual(r["segretario"]["marks"],
+        r = _righe(senza, manager="ophelia")
+        self.assertEqual(r["ophelia"]["display_role"], MANAGER)
+        self.assertEqual(r["ophelia"]["marks"],
                          ["staff", "deputy", "acting manager"])
         manager = [n for n, v in r.items() if v["display_role"] == MANAGER]
-        self.assertEqual(manager, ["segretario"])
+        self.assertEqual(manager, ["ophelia"])
 
     def test_clodia_che_entra_cambia_il_badge(self) -> None:
         """Il badge segue la composizione REALE: è la stessa stanza letta due
         volte, con e senza di lei."""
         senza = _righe([p for p in self.PIENA if p != "clodia"],
-                       manager="segretario")
+                       manager="ophelia")
         con = _righe(self.PIENA, manager="clodia")
-        self.assertIn("acting manager", senza["segretario"]["marks"])
-        self.assertNotIn("acting manager", con["segretario"]["marks"])
+        self.assertIn("acting manager", senza["ophelia"]["marks"])
+        self.assertNotIn("acting manager", con["ophelia"]["marks"])
 
     def test_un_seed_staff_nuovo_si_dichiara_da_solo(self) -> None:
         """Nessuna lista da aggiornare: basta l'attributo del seed. È il punto
@@ -130,10 +130,10 @@ class OrdineEFormaTests(unittest.TestCase):
         """L'ordine lo decide il server: tre client che lo re-inventano sono tre
         ordini che divergono alla prima aggiunta."""
         righe = display_roles(
-            _meta(["avvocato", "messaggero", "clodia", "segretario"]),
+            _meta(["avvocato", "messaggero", "clodia", "ophelia"]),
             manager="clodia", seeds=_SEEDS)
         self.assertEqual([r["name"] for r in righe],
-                         ["davide", "clodia", "messaggero", "segretario", "avvocato"])
+                         ["davide", "clodia", "messaggero", "ophelia", "avvocato"])
         self.assertEqual([r["sort"] for r in righe], sorted(r["sort"] for r in righe))
 
     def test_l_owner_compare_anche_se_non_e_fra_i_participants(self) -> None:
@@ -188,14 +188,13 @@ class SeedVeriTests(unittest.TestCase):
         self.assertEqual(vice, ["segretario"])
 
     def test_il_vice_e_l_orchestratore_di_ripiego(self) -> None:
-        """Le due dichiarazioni devono dire la stessa cosa. Since #667 the
-        secretary is the default orchestrator, first of `coordinator.DECLARED`:
-        the seed that takes over when the room's choice cannot serve carries
-        the `deputy` flag."""
+        """Clodia Personal has no seeds (ADR 0002 §2): the fallback
+        orchestrator is the built-in default, Ophelia, whatever the legacy
+        base-pack's `deputy` flag still says."""
         from .coordinator import DECLARED
-        seeds = _seeds_del_pack()
-        vice = [n for n, s in seeds.items() if s.get("deputy")]
-        self.assertEqual(vice, [DECLARED[0]])
+        from .sizes import DEFAULT_ORCHESTRATOR, AGENTS
+        self.assertEqual(DECLARED[0], DEFAULT_ORCHESTRATOR)
+        self.assertEqual(set(DECLARED), set(AGENTS))
 
     def test_i_coordinatori_non_sono_contributor_qualsiasi(self) -> None:
         """clodia non è staff (è il capitano, non il personale) ma non deve
@@ -239,7 +238,7 @@ class RottaTests(unittest.TestCase):
                 {"name": nome, "description": "d", "display_name": nome,
                  "type": "bot", "system_prompt": "s.md", **extra})
         return {"clodia": bot("clodia"),
-                "segretario": bot("segretario", staff=True, deputy=True),
+                "ophelia": bot("ophelia", staff=True, deputy=True),
                 "messaggero": bot("messaggero", staff=True),
                 "avvocato": bot("avvocato")}
 
@@ -253,17 +252,17 @@ class RottaTests(unittest.TestCase):
             return {r["name"]: r for r in C._ruoli_mostrati(meta, "SEAL-2")}
 
     def test_la_stanza_intera_esce_dalla_rotta(self) -> None:
-        r = self._chiama(["clodia", "segretario", "messaggero", "avvocato"], "clodia")
+        r = self._chiama(["clodia", "ophelia", "messaggero", "avvocato"], "clodia")
         self.assertEqual(r["davide"]["display_role"], OWNER)
         self.assertEqual(r["clodia"]["display_role"], MANAGER)
-        self.assertEqual(r["segretario"]["marks"], ["staff", "deputy"])
+        self.assertEqual(r["ophelia"]["marks"], ["staff", "deputy"])
         self.assertEqual(r["messaggero"]["display_role"], STAFF)
         self.assertEqual(r["avvocato"]["display_role"], CONTRIBUTOR)
 
     def test_senza_clodia_il_vice_risulta_acting(self) -> None:
-        r = self._chiama(["segretario", "messaggero", "avvocato"], "segretario")
-        self.assertEqual(r["segretario"]["display_role"], MANAGER)
-        self.assertIn("acting manager", r["segretario"]["marks"])
+        r = self._chiama(["ophelia", "messaggero", "avvocato"], "ophelia")
+        self.assertEqual(r["ophelia"]["display_role"], MANAGER)
+        self.assertIn("acting manager", r["ophelia"]["marks"])
 
     def test_un_coordinatore_non_calcolabile_non_fa_sparire_la_lista(self) -> None:
         """Un badge mancante è meno grave di una stanza che non si apre."""
@@ -282,7 +281,7 @@ class RottaTests(unittest.TestCase):
         `messaggero`, il badge manager va a messaggero. Il test è volutamente
         contro-intuitivo — misura che non esista una seconda copia della
         ruling nascosta in questo percorso."""
-        r = self._chiama(["clodia", "segretario", "messaggero"], "messaggero")
+        r = self._chiama(["clodia", "ophelia", "messaggero"], "messaggero")
         self.assertEqual(r["messaggero"]["display_role"], MANAGER)
         self.assertEqual(r["clodia"]["display_role"], CONTRIBUTOR)
 

@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 
 from ..config import workspace_path
 from . import admin, mentions, topics_client
+from ..agents import coordinator
 from . import access_log, caller_auth
 from .agents import _principal_from_request
 
@@ -963,9 +964,9 @@ async def set_topic_orchestrator(tier: str, name: str, request: Request):
         effettivo = None
     res["effective"] = effettivo
     if res.get("changed"):
-        scelto = res.get("orchestrator") or "segretario (default)"
+        scelto = res.get("orchestrator") or f"{coordinator.DECLARED[0]} (default)"
         testo = f"🧭 **{principal}** ha affidato l'orchestrazione della stanza a **{scelto}**."
-        if effettivo and effettivo != (res.get("orchestrator") or "segretario"):
+        if effettivo and effettivo != (res.get("orchestrator") or coordinator.DECLARED[0]):
             testo += (f" Non può servire ora (tier o provider): orchestra **{effettivo}** "
                       "finché non torna disponibile.")
         try:

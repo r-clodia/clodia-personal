@@ -128,12 +128,16 @@ def open_topic(tier: str, name: str) -> dict | None:
     return r.json()
 
 
-def create_topic(tier: str, name: str, meta: dict) -> dict:
+def create_topic(tier: str, name: str, meta: dict, folder: str | None = None) -> dict:
     """Crea il topic sul gateway. Nessun hook, nessun segreto: la superficie è
-    uscita con clodia-platform#223."""
+    uscita con clodia-platform#223. `folder`: the room's folder chosen by the
+    person this server has authenticated (ADR 0002 §6)."""
+    payload = {"tier": tier, "name": name, "meta": meta}
+    if folder:
+        payload["folder"] = folder
     try:
         r = _gw_http.post(_base(), headers=_headers(),
-                          json={"tier": tier, "name": name, "meta": meta},
+                          json=payload,
                           timeout=_HTTP_TIMEOUT)
     except requests.RequestException as e:
         raise TopicsClientError(f"gateway create_topic irraggiungibile: {e}") from e
